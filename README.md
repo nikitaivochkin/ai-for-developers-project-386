@@ -10,9 +10,11 @@
 
 ## Стек
 
-Стек предстоит выбрать. До выбора инструментов нужно убедиться, что для языка фронтенда есть генератор клиентского SDK из OpenAPI.
+Фронтенд использует React, TypeScript, Vite, shadcn/ui и Tailwind CSS. Бэкенд работает на Python, FastAPI и Uvicorn. В каркасе доступны стартовая страница и технический маршрут `GET /api/health`.
 
 ### Требования к API и генерации клиента
+
+Генерацию подключим с первой функцией бронирования. OpenAPI Generator поддерживает [клиент для TypeScript](https://openapi-generator.tech/docs/generators/typescript-fetch/) и [маршруты и модели для FastAPI](https://openapi-generator.tech/docs/generators/python-fastapi/).
 
 1. Описать API в TypeSpec.
 2. Из TypeSpec-контракта сгенерировать OpenAPI-спецификацию.
@@ -22,14 +24,27 @@
 
 ## Установка
 
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
+Установите [mise](https://mise.jdx.dev/getting-started.html) версии 2026.12.3. Команды ниже рассчитаны на macOS и Linux.
 
 ```bash
 git clone https://github.com/nikitaivochkin/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
+mise trust
+mise install
+mise run setup
 ```
 
-## Использование
+## Локальный запуск
+
+`mise run dev` запускает оба сервера в фоне. Откройте [стартовую страницу](http://127.0.0.1:5173) или [проверьте доступность API](http://127.0.0.1:8000/api/health). API отвечает `{"status":"ok"}`.
+
+Проверить состояние процессов можно командой `mise daemons status`, остановить оба — командой `mise daemons stop`.
+
+## Проверки
+
+Запустите `mise run check` из корня проекта. Эту же команду запускает GitHub Actions на каждый push. В неё входят линтинг, проверка форматирования и типов, сборка фронтенда и один дымовой тест. Для теста pytest поднимает отдельный сервер на свободном порту.
+
+## Сценарии бронирования для следующих этапов
 
 ### 1. Владелец создаёт тип встречи
 
