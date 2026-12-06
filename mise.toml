@@ -31,7 +31,6 @@ proxy = false
 run = [
   'uv sync --directory backend --locked --python "$(mise which python)"',
   "npm ci --prefix frontend",
-  "npm ci --prefix contract",
   "hk install --mise",
 ]
 
@@ -68,12 +67,3 @@ run = [
 
 [tasks.check]
 depends = ["lint", "format-check", "typecheck", "build", "test"]
-
-[tasks."api:generate"]
-run = [
-  "npm --prefix contract run generate",
-  "uv run --directory backend --locked fastapi-codegen -i ../contract/openapi.json -o generated -t ../contract/templates --disable-timestamp --python-version 3.12 --use-annotated --enum-field-as-literal one",
-  "uv run --directory backend --locked ruff check --fix generated",
-  "uv run --directory backend --locked ruff format generated",
-  "npm --prefix frontend run fmt:generated",
-]

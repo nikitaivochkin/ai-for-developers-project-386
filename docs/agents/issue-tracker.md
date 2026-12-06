@@ -7,7 +7,7 @@
 | Действие | Команда |
 | --- | --- |
 | Опубликовать задачу или спецификацию | `gh issue create --title "<заголовок>" --body-file <файл>` |
-| Прочитать задачу, обсуждение и проверить блокеры | `gh issue view <номер> --json number,title,body,labels,comments,blockedBy` |
+| Прочитать задачу и обсуждение | `gh issue view <номер> --json number,title,body,labels,comments` |
 | Найти открытые задачи с меткой | `gh issue list --state open --label "<метка>"` |
 | Добавить или снять метку | `gh issue edit <номер> --add-label "<метка>"` или `--remove-label "<метка>"` |
 | Добавить подзадачу | `gh issue edit <родитель> --add-sub-issue <подзадача>` |

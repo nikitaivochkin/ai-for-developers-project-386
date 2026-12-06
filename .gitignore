@@ -5,7 +5,3 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 *.tsbuildinfo
-
-/backend/calendar.sqlite3*
-
-/frontend/test-results/
