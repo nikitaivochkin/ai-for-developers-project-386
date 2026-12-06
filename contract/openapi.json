@@ -57,6 +57,16 @@
             "content": {
               "application/problem+json": {
                 "schema": {
+                  "$ref": "#/components/schemas/InternalProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
               }
@@ -81,6 +91,16 @@
               }
             }
           },
+          "400": {
+            "description": "The server could not understand the request due to invalid syntax.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BadRequestProblem"
+                }
+              }
+            }
+          },
           "422": {
             "description": "Client error",
             "content": {
@@ -93,6 +113,16 @@
           },
           "500": {
             "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalProblem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An unexpected error response.",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -120,6 +150,38 @@
   },
   "components": {
     "schemas": {
+      "BadRequestProblem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "number",
+            "enum": [
+              400
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "bad_request"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          }
+        }
+      },
       "BodyFieldError": {
         "type": "object",
         "required": [
@@ -166,6 +228,38 @@
             "enum": [
               "ok"
             ]
+          }
+        }
+      },
+      "InternalProblem": {
+        "type": "object",
+        "required": [
+          "type",
+          "title",
+          "status",
+          "code"
+        ],
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "number",
+            "enum": [
+              500
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "internal_error"
+            ]
+          },
+          "detail": {
+            "type": "string"
           }
         }
       },
@@ -254,6 +348,10 @@
       "ProblemCode": {
         "type": "string",
         "enum": [
+          "bad_request",
+          "not_found",
+          "method_not_allowed",
+          "http_error",
           "validation_failed",
           "internal_error"
         ]
@@ -287,9 +385,34 @@
       "ValidationProblem": {
         "type": "object",
         "required": [
+          "type",
+          "title",
+          "status",
+          "code",
           "errors"
         ],
         "properties": {
+          "type": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "status": {
+            "type": "number",
+            "enum": [
+              422
+            ]
+          },
+          "code": {
+            "type": "string",
+            "enum": [
+              "validation_failed"
+            ]
+          },
+          "detail": {
+            "type": "string"
+          },
           "errors": {
             "type": "array",
             "items": {
@@ -303,12 +426,7 @@
               ]
             }
           }
-        },
-        "allOf": [
-          {
-            "$ref": "#/components/schemas/Problem"
-          }
-        ]
+        }
       }
     }
   }

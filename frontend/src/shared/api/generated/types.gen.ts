@@ -4,6 +4,14 @@ export type ClientOptions = {
   baseUrl: `${string}://${string}` | (string & {});
 };
 
+export type BadRequestProblem = {
+  type: string;
+  title: string;
+  status: 400;
+  code: "bad_request";
+  detail?: string;
+};
+
 export type BodyFieldError = {
   code: FieldErrorCode;
   detail: string;
@@ -15,6 +23,14 @@ export type FieldErrorCode = "required" | "invalid_text" | "invalid_duration" | 
 
 export type Health = {
   status: "ok";
+};
+
+export type InternalProblem = {
+  type: string;
+  title: string;
+  status: 500;
+  code: "internal_error";
+  detail?: string;
 };
 
 export type MeetingType = {
@@ -38,7 +54,13 @@ export type Problem = {
   detail?: string;
 };
 
-export type ProblemCode = "validation_failed" | "internal_error";
+export type ProblemCode =
+  | "bad_request"
+  | "not_found"
+  | "method_not_allowed"
+  | "http_error"
+  | "validation_failed"
+  | "internal_error";
 
 export type QueryFieldError = {
   code: FieldErrorCode;
@@ -47,7 +69,12 @@ export type QueryFieldError = {
   name: string;
 };
 
-export type ValidationProblem = Problem & {
+export type ValidationProblem = {
+  type: string;
+  title: string;
+  status: 422;
+  code: "validation_failed";
+  detail?: string;
   errors: Array<BodyFieldError | QueryFieldError>;
 };
 
@@ -78,7 +105,11 @@ export type ListMeetingTypesErrors = {
   /**
    * Server error
    */
-  500: Problem;
+  500: InternalProblem;
+  /**
+   * An unexpected error response.
+   */
+  default: Problem;
 };
 
 export type ListMeetingTypesError = ListMeetingTypesErrors[keyof ListMeetingTypesErrors];
@@ -101,13 +132,21 @@ export type CreateMeetingTypeData = {
 
 export type CreateMeetingTypeErrors = {
   /**
+   * The server could not understand the request due to invalid syntax.
+   */
+  400: BadRequestProblem;
+  /**
    * Client error
    */
   422: ValidationProblem;
   /**
    * Server error
    */
-  500: Problem;
+  500: InternalProblem;
+  /**
+   * An unexpected error response.
+   */
+  default: Problem;
 };
 
 export type CreateMeetingTypeError = CreateMeetingTypeErrors[keyof CreateMeetingTypeErrors];

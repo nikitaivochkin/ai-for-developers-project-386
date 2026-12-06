@@ -3,6 +3,10 @@ import type { FieldErrorCode, NewMeetingType, ProblemCode } from "@/shared/api";
 const generic = "Не удалось создать тип встречи. Попробуйте ещё раз.";
 const messages = {
   validation_failed: "Проверьте поля формы.",
+  bad_request: generic,
+  not_found: generic,
+  method_not_allowed: generic,
+  http_error: generic,
   internal_error: generic,
 } satisfies Record<ProblemCode, string>;
 

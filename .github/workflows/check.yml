@@ -18,11 +18,14 @@ jobs:
           version: "2026.12.3"
 
       - run: mise run setup
-      - run: mise run api:generate
+      - name: Regenerate the API from scratch
+        run: |
+          rm -rf backend/generated frontend/src/shared/api/generated contract/openapi.json
+          mise run api:generate
       - name: Verify generated API is up to date
         run: |
           git diff --exit-code -- contract/openapi.json backend/generated frontend/src/shared/api/generated
-          test -z "$(git ls-files --others --exclude-standard -- backend/generated frontend/src/shared/api/generated)"
+          test -z "$(git ls-files --others --exclude-standard -- contract/openapi.json backend/generated frontend/src/shared/api/generated)"
       - run: mise run check
       - run: mise exec -- npm --prefix frontend exec -- playwright install --with-deps chromium
       - run: mise exec -- npm --prefix frontend run test:e2e

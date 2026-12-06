@@ -1,8 +1,10 @@
+from collections.abc import Mapping
 from typing import Any
 
 from fastapi import Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException
 
 from generated.models import FieldErrorCode, Problem, ProblemCode, ValidationProblem
 
@@ -35,11 +37,14 @@ def _field_error(error: Any) -> dict[str, str]:
     return {"in": "body", "pointer": pointer, "code": code, "detail": detail}
 
 
-def _response(problem: Problem) -> JSONResponse:
+def _response(
+    problem: Problem | ValidationProblem, headers: Mapping[str, str] | None = None
+) -> JSONResponse:
     return JSONResponse(
         problem.model_dump(mode="json", by_alias=True, exclude_none=True),
         status_code=problem.status,
         media_type="application/problem+json",
+        headers=headers,
     )
 
 
@@ -64,4 +69,18 @@ async def internal_error(request: Request, exc: Exception) -> JSONResponse:
     code = ProblemCode.internal_error
     return _response(
         Problem(type=f"/problems/{code}", code=code, status=500, title="Ошибка сервера")
+    )
+
+
+async def http_error(request: Request, exc: HTTPException) -> JSONResponse:
+    code, title = {
+        400: (ProblemCode.bad_request, "Некорректный запрос"),
+        404: (ProblemCode.not_found, "Ресурс не найден"),
+        405: (ProblemCode.method_not_allowed, "Метод не поддерживается"),
+    }.get(exc.status_code, (ProblemCode.http_error, "Ошибка запроса"))
+    return _response(
+        Problem(
+            type=f"/problems/{code}", code=code, status=exc.status_code, title=title
+        ),
+        headers=exc.headers,
     )

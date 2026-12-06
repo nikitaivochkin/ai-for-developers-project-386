@@ -2,6 +2,7 @@
 
 export { createMeetingType, health, listMeetingTypes, type Options } from "./sdk.gen";
 export type {
+  BadRequestProblem,
   BodyFieldError,
   ClientOptions,
   CreateMeetingTypeData,
@@ -14,6 +15,7 @@ export type {
   HealthData,
   HealthResponse,
   HealthResponses,
+  InternalProblem,
   ListMeetingTypesData,
   ListMeetingTypesError,
   ListMeetingTypesErrors,

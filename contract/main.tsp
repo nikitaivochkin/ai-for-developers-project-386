@@ -23,6 +23,10 @@ model MeetingType {
 }
 
 enum ProblemCode {
+  bad_request,
+  not_found,
+  method_not_allowed,
+  http_error,
   validation_failed,
   internal_error,
 }
@@ -47,15 +51,18 @@ model QueryFieldError {
   name: string;
 }
 
-model Problem {
+model ProblemDetails<Status extends int32, Code extends ProblemCode> {
   type: string;
   title: string;
-  status: int32;
-  code: ProblemCode;
+  status: Status;
+  code: Code;
   detail?: string;
 }
 
-model ValidationProblem extends Problem {
+model Problem is ProblemDetails<int32, ProblemCode>;
+model BadRequestProblem is ProblemDetails<400, ProblemCode.bad_request>;
+model InternalProblem is ProblemDetails<500, ProblemCode.internal_error>;
+model ValidationProblem is ProblemDetails<422, ProblemCode.validation_failed> {
   errors: (BodyFieldError | QueryFieldError)[];
 }
 
@@ -66,10 +73,19 @@ model ProblemResponse<Status, Body> {
   @body problem: Body;
 }
 
+@TypeSpec.OpenAPI.defaultResponse
+model OtherError {
+  @header contentType: "application/problem+json";
+  @body problem: Problem;
+}
+
 @tag("meeting_types")
 @route("/api/meeting-types")
 @get
-op listMeetingTypes(): MeetingType[] | ProblemResponse<500, Problem>;
+op listMeetingTypes():
+  | MeetingType[]
+  | ProblemResponse<500, InternalProblem>
+  | OtherError;
 
 @tag("meeting_types")
 @route("/api/meeting-types")
@@ -79,8 +95,10 @@ op createMeetingType(@body meetingType: NewMeetingType):
       @statusCode status: 201;
       @body result: MeetingType;
     }
+  | ProblemResponse<400, BadRequestProblem>
   | ProblemResponse<422, ValidationProblem>
-  | ProblemResponse<500, Problem>;
+  | ProblemResponse<500, InternalProblem>
+  | OtherError;
 
 model Health {
   status: "ok";

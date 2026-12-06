@@ -7,7 +7,11 @@ from fastapi import APIRouter
 import health as health_handlers
 import meeting_types as meeting_types_handlers
 
-from .models import Health, MeetingType, NewMeetingType
+from .models import (
+    Health,
+    MeetingType,
+    NewMeetingType,
+)
 
 router = APIRouter()
 

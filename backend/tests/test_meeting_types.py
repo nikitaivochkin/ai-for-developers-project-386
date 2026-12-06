@@ -69,3 +69,31 @@ def test_public_schema_documents_problem_responses(tmp_path: Path) -> None:
     assert set(responses["422"]["content"]) == {"application/problem+json"}
     assert set(responses["500"]["content"]) == {"application/problem+json"}
     assert "/api/health" in schema["paths"]
+
+
+def test_routing_errors_follow_the_problem_contract(tmp_path: Path) -> None:
+    with run_server(tmp_path / "calendar.db") as server:
+        for method, path, status, code in (
+            ("PUT", PATH, 405, "method_not_allowed"),
+            ("GET", "/api/missing", 404, "not_found"),
+        ):
+            server.request(method, path)
+            response = server.getresponse()
+            assert response.status == status
+            assert response.headers.get_content_type() == "application/problem+json"
+            if status == 405:
+                assert response.headers["Allow"]
+            problem = json.load(response)
+            assert problem["code"] == code
+            assert problem["type"] == f"/problems/{code}"
+            assert problem["status"] == status
+            assert any("а" <= char.lower() <= "я" for char in problem["title"])
+
+
+def test_unreadable_json_body_returns_a_bad_request_problem(tmp_path: Path) -> None:
+    with run_server(tmp_path / "calendar.db") as server:
+        server.request("POST", PATH, b"\xff", {"Content-Type": "application/json"})
+        response = server.getresponse()
+        assert response.status == 400
+        assert response.headers.get_content_type() == "application/problem+json"
+        assert json.load(response)["code"] == "bad_request"

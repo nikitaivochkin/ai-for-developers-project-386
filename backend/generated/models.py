@@ -9,6 +9,14 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, Field, StrictInt
 
 
+class BadRequestProblem(BaseModel):
+    type: str
+    title: str
+    status: Literal[400]
+    code: Literal["bad_request"]
+    detail: str | None = None
+
+
 class FieldErrorCode(StrEnum):
     required = "required"
     invalid_text = "invalid_text"
@@ -18,6 +26,14 @@ class FieldErrorCode(StrEnum):
 
 class Health(BaseModel):
     status: Literal["ok"]
+
+
+class InternalProblem(BaseModel):
+    type: str
+    title: str
+    status: Literal[500]
+    code: Literal["internal_error"]
+    detail: str | None = None
 
 
 class MeetingType(BaseModel):
@@ -34,6 +50,10 @@ class NewMeetingType(BaseModel):
 
 
 class ProblemCode(StrEnum):
+    bad_request = "bad_request"
+    not_found = "not_found"
+    method_not_allowed = "method_not_allowed"
+    http_error = "http_error"
     validation_failed = "validation_failed"
     internal_error = "internal_error"
 
@@ -60,5 +80,10 @@ class Problem(BaseModel):
     detail: str | None = None
 
 
-class ValidationProblem(Problem):
+class ValidationProblem(BaseModel):
+    type: str
+    title: str
+    status: Literal[422]
+    code: Literal["validation_failed"]
+    detail: str | None = None
     errors: list[BodyFieldError | QueryFieldError]
