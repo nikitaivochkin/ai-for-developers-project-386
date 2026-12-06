@@ -17,3 +17,17 @@
 Коммиты оформляйте по Conventional Commits. Используйте формат `тип(область): описание` или `тип: описание`. Примеры — `feat(calendar): add meeting types`, `fix: reject overlapping slots`, `chore: scaffold frontend and backend`.
 
 Требования к бронированию и генерации API описаны в [README.md](README.md). Проверки проекта находятся в `.github/workflows/check.yml`. Файл `hexlet-check.yml` поддерживает Хекслет.
+
+## Agent skills
+
+### Issue tracker
+
+Задачи и спецификации ведём в GitHub Issues. См. [правила работы с задачами](docs/agents/issue-tracker.md).
+
+### Triage labels
+
+Для разбора задач используем пять стандартных меток. См. [значения меток](docs/agents/triage-labels.md).
+
+### Domain docs
+
+У фронтенда и бэкенда календаря общий глоссарий и общий каталог архитектурных решений. См. [правила работы с документацией](docs/agents/domain.md).
