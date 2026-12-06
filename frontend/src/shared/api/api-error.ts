@@ -32,11 +32,11 @@ function isProblemDetails(value: unknown, status: number): value is ProblemDetai
   return (
     isRecord(value) &&
     value.status === status &&
-    typeof value.type === "string" &&
     typeof value.title === "string" &&
     typeof value.code === "string" &&
+    value.type === `/problems/${value.code}` &&
     (value.detail === undefined || typeof value.detail === "string") &&
-    (value.errors === undefined ||
+    ((status !== 422 && value.errors === undefined) ||
       (Array.isArray(value.errors) && value.errors.every(isFieldError)))
   );
 }
@@ -57,6 +57,11 @@ export function toApiError(cause: unknown): ApiError {
   if (isCancel(cause)) return new ApiError("cancelled", cause);
   if (!isAxiosError<unknown>(cause)) return new ApiError("unexpected", cause);
 
+  // Axios XHR uses ECONNABORTED for both a browser abort and a timeout.
+  if (cause.code === AxiosError.ECONNABORTED && cause.message === "Request aborted") {
+    return new ApiError("cancelled", cause);
+  }
+
   if (cause.response) {
     const { data, status } = cause.response;
     return new ApiError("http", cause, status, isProblemDetails(data, status) ? data : undefined);
@@ -65,7 +70,7 @@ export function toApiError(cause: unknown): ApiError {
   if (
     cause.code === AxiosError.ERR_NETWORK ||
     cause.code === AxiosError.ETIMEDOUT ||
-    (cause.code === AxiosError.ECONNABORTED && /timeout/i.test(cause.message))
+    cause.code === AxiosError.ECONNABORTED
   ) {
     return new ApiError("network", cause);
   }
