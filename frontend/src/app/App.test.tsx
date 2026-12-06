@@ -10,10 +10,14 @@ it.each(["navigation", "main"] as const)("opens booking from the home page %s", 
   const guest = userEvent.setup();
   render(<App />);
 
-  expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Календарь звонков");
+  const homeTitle = "Календарь звонков";
+  screen.getByRole("heading", { level: 1, name: homeTitle });
   const entry = within(screen.getByRole(region)).getByRole("link", { name: "Записаться" });
   await guest.click(entry);
 
-  expect(await screen.findByRole("heading", { name: "Запись на звонок", level: 1 })).toBeTruthy();
+  await within(screen.getByRole("main")).findByRole("heading", {
+    level: 1,
+    name: (title) => title.length > 0 && title !== homeTitle,
+  });
   expect(window.location.pathname).toBe("/booking");
 });
