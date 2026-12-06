@@ -9,6 +9,7 @@
     "test": "vitest run --environment jsdom",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --react-plugin --deny-warnings",
+    "lint:fsd": "steiger ./src",
     "fmt:check": "oxfmt --check"
   },
   "dependencies": {
@@ -19,6 +20,7 @@
     "tailwind-merge": "3.7.3"
   },
   "devDependencies": {
+    "@feature-sliced/steiger-plugin": "0.8.2",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
@@ -30,6 +32,7 @@
     "jsdom": "31.0.1",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
+    "steiger": "0.10.0",
     "tailwindcss": "4.3.5",
     "typescript": "7.0.2",
     "vite": "8.4.1",

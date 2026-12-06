@@ -41,6 +41,7 @@ run = "mise daemons start"
 run = [
   "uv run --directory backend --locked ruff check .",
   "npm --prefix frontend run lint",
+  "npm --prefix frontend run lint:fsd",
 ]
 
 [tasks."format-check"]
