@@ -20,6 +20,10 @@
 
 ## Agent skills
 
+### Engineering principles
+
+Перед написанием, изменением или ревью кода фронтенда и бэкенда обязательно прочитайте [инженерные принципы](agents/rules/engineering-principles.md). Руководствуйтесь ими при выборе реализации и проверке результата.
+
 ### Issue tracker
 
 Задачи и спецификации ведём в GitHub Issues. См. [правила работы с задачами](docs/agents/issue-tracker.md).
