@@ -11,7 +11,7 @@
 | Проверить форматирование | `mise run format-check` |
 | Проверить типы | `mise run typecheck` |
 | Собрать фронтенд | `mise run build` |
-| Запустить pytest | `mise run test` |
+| Запустить pytest и Vitest | `mise run test` |
 | Выполнить все проверки для push | `mise run check` |
 
 Коммиты оформляйте по Conventional Commits. Используйте формат `тип(область): описание` или `тип: описание`. Примеры — `feat(calendar): add meeting types`, `fix: reject overlapping slots`, `chore: scaffold frontend and backend`.

@@ -54,5 +54,9 @@
 
   body {
     @apply bg-background text-foreground;
+    min-height: 100vh;
+    background:
+      radial-gradient(ellipse at top left, #d2e2fb, transparent 55%),
+      radial-gradient(ellipse at top right, #fbe4d1, transparent 55%), #f6f8fa;
   }
 }

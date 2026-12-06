@@ -59,7 +59,10 @@ run = [
 run = "npm --prefix frontend run build"
 
 [tasks.test]
-run = "uv run --directory backend --locked pytest"
+run = [
+  "uv run --directory backend --locked pytest",
+  "npm --prefix frontend test",
+]
 
 [tasks.check]
 depends = ["lint", "format-check", "typecheck", "build", "test"]
