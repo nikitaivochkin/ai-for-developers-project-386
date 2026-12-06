@@ -14,7 +14,7 @@
 
 ### Требования к API и генерации клиента
 
-Генерацию подключим с первой функцией бронирования. OpenAPI Generator поддерживает [клиент для TypeScript](https://openapi-generator.tech/docs/generators/typescript-fetch/) и [маршруты и модели для FastAPI](https://openapi-generator.tech/docs/generators/python-fastapi/).
+Генерацию подключим с первой функцией бронирования. Для клиентского SDK используем генератор [typescript-axios](https://openapi-generator.tech/docs/generators/typescript-axios/), для маршрутов и моделей FastAPI — [python-fastapi](https://openapi-generator.tech/docs/generators/python-fastapi/).
 
 1. Описать API в TypeSpec.
 2. Из TypeSpec-контракта сгенерировать OpenAPI-спецификацию.
