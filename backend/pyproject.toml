@@ -5,7 +5,12 @@ requires-python = ">=3.12,<3.13"
 dependencies = ["fastapi", "uvicorn"]
 
 [dependency-groups]
-dev = ["pytest", "ruff", "ty"]
+dev = [
+    "fastapi-code-generator>=0.8.1",
+    "pytest",
+    "ruff",
+    "ty",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -6,13 +6,16 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "test": "vitest run --environment jsdom",
+    "test": "vitest run src --environment jsdom",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --react-plugin --deny-warnings",
     "lint:fsd": "steiger ./src",
-    "fmt:check": "oxfmt --check"
+    "fmt:check": "oxfmt --check",
+    "test:e2e": "playwright test",
+    "fmt:generated": "oxfmt src/shared/api/generated"
   },
   "dependencies": {
+    "@tanstack/react-query": "5.108.6",
     "clsx": "2.1.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -21,6 +24,7 @@
   },
   "devDependencies": {
     "@feature-sliced/steiger-plugin": "0.8.2",
+    "@playwright/test": "1.65.2",
     "@tailwindcss/vite": "4.3.5",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",

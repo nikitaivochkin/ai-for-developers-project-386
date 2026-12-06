@@ -10,17 +10,13 @@
 
 ## Стек
 
-Фронтенд использует React, TypeScript, Vite, shadcn/ui и Tailwind CSS. Бэкенд работает на Python, FastAPI и Uvicorn. В каркасе доступны стартовая страница и технический маршрут `GET /api/health`.
+Фронтенд использует React, TypeScript, Vite, shadcn/ui и Tailwind CSS. Бэкенд работает на Python, FastAPI и Uvicorn. Владелец создаёт типы встреч на странице `/meeting-types`. Гости видят их на странице `/booking`.
 
 ### Требования к API и генерации клиента
 
-Генерацию подключим с первой функцией бронирования. OpenAPI Generator поддерживает [клиент для TypeScript](https://openapi-generator.tech/docs/generators/typescript-fetch/) и [маршруты и модели для FastAPI](https://openapi-generator.tech/docs/generators/python-fastapi/).
+Контракт хранится в `contract/main.tsp`. После его изменения запустите `mise run api:generate`. TypeSpec создаёт `contract/openapi.json`, Hey API генерирует клиент в `frontend/src/shared/api/generated`, а fastapi-code-generator — маршруты и модели в `backend/generated`. Коммитьте эти файлы вместе с контрактом. CI повторяет генерацию и проверяет расхождения.
 
-1. Описать API в TypeSpec.
-2. Из TypeSpec-контракта сгенерировать OpenAPI-спецификацию.
-3. Из этой спецификации сгенерировать клиентский SDK и использовать его во фронтенде для вызовов API.
-
-Если выбранный серверный фреймворк поддерживает генерацию типов и маршрутов, их нужно сгенерировать. Если серверного генератора нет, бэкенд реализуется по контракту, а соответствие контракту проверяется тестами.
+FastAPI публикует ту же спецификацию по адресу `/openapi.json`. Обработчики типов встреч работают с SQLite через `backend/meeting_types.py`. При запуске приложение применяет SQL-миграции из `backend/migrations`. По умолчанию данные хранятся в `backend/calendar.sqlite3`. Для другого файла задайте переменную окружения `CALENDAR_DB`.
 
 ## Установка
 
@@ -44,7 +40,9 @@ mise run setup
 
 Запустите `mise run check` из корня проекта. Эту же команду запускает GitHub Actions на каждый push. В неё входят линтинг, проверка форматирования и типов, сборка фронтенда и тесты. Vitest проверяет переход к записи с главной страницы, а pytest поднимает отдельный сервер на свободном порту для проверки API.
 
-## Сценарии бронирования для следующих этапов
+Для браузерной проверки один раз установите Chromium командой `mise exec -- npm --prefix frontend exec -- playwright install chromium`. Запуск `mise exec -- npm --prefix frontend run test:e2e` поднимает отдельные серверы и временную базу для сценария создания типа встречи.
+
+## Сценарии бронирования
 
 ### 1. Владелец создаёт тип встречи
 
