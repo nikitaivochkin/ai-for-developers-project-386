@@ -5,7 +5,7 @@ import subprocess
 import sys
 from collections.abc import Iterator
 from dataclasses import dataclass
-from http.client import HTTPConnection
+from http.client import HTTPConnection, HTTPMessage
 from pathlib import Path
 
 import pytest
@@ -23,6 +23,16 @@ class LiveServer:
         body: object = None,
         headers: dict[str, str] | None = None,
     ) -> tuple[int, object]:
+        status, payload, _ = self.request_with_headers(method, path, body, headers)
+        return status, payload
+
+    def request_with_headers(
+        self,
+        method: str,
+        path: str,
+        body: object = None,
+        headers: dict[str, str] | None = None,
+    ) -> tuple[int, object, HTTPMessage]:
         connection = HTTPConnection("127.0.0.1", self.port, timeout=10)
         try:
             connection.request(
@@ -32,7 +42,7 @@ class LiveServer:
                 headers={"Content-Type": "application/json", **(headers or {})},
             )
             response = connection.getresponse()
-            return response.status, json.load(response)
+            return response.status, json.load(response), response.headers
         finally:
             connection.close()
 
