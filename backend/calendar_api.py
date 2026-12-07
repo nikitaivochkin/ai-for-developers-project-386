@@ -1,22 +1,24 @@
 from datetime import date
+from uuid import UUID
 
 from fastapi import Response
 
 import meeting_types
 from generated.apis.default_api_base import BaseDefaultApi
 from generated.models.booking_window import BookingWindow
+from generated.models.confirm_meeting_input import ConfirmMeetingInput
 from generated.models.health200_response import Health200Response
+from generated.models.meeting import Meeting
 from generated.models.meeting_type import MeetingType
 from generated.models.meeting_type_input import MeetingTypeInput
 from generated.models.time_interval import TimeInterval
 from generated.models.upcoming_meeting import UpcomingMeeting
-from schedule import availability, clock
-from schedule.upcoming import list_upcoming_meetings
+from schedule import availability, clock, confirmation, upcoming
 
 
 class CalendarApi(BaseDefaultApi):
     def list_upcoming_meetings(self) -> list[UpcomingMeeting]:
-        return list_upcoming_meetings(clock.now())
+        return upcoming.list_upcoming_meetings(clock.now())
 
     def get_booking_window(self) -> BookingWindow:
         return availability.booking_window(clock.now())
@@ -36,3 +38,15 @@ class CalendarApi(BaseDefaultApi):
         result = meeting_types.create_meeting_type(meeting_type_input)
         response.status_code = 201
         return result
+
+    def confirm_meeting(
+        self,
+        idempotency_key: UUID,
+        confirm_meeting_input: ConfirmMeetingInput,
+        response: Response,
+    ) -> Meeting:
+        meeting, created = confirmation.confirm_meeting(
+            idempotency_key, confirm_meeting_input
+        )
+        response.status_code = 201 if created else 200
+        return meeting
