@@ -66,6 +66,12 @@ run = [
   "npm --prefix frontend test",
 ]
 
+[tasks."test-browser"]
+run = [
+  "uv run --directory backend --locked playwright install --only-shell chromium",
+  "uv run --directory backend --locked pytest tests/browser_booking.py",
+]
+
 [tasks.check]
 depends = ["lint", "format-check", "typecheck", "build", "test"]
 
