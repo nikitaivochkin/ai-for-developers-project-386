@@ -1,4 +1,4 @@
-import type { BookingWindow } from "@/shared/api";
+import type { BookingWindow, TimeInterval } from "@/shared/api";
 
 const moscowDate = new Intl.DateTimeFormat("sv-SE", {
   year: "numeric",
@@ -17,9 +17,13 @@ const clock = new Intl.DateTimeFormat("ru-RU", {
   timeZone: "Europe/Moscow",
 });
 
+export function moscowCalendarDate(instant: string) {
+  return moscowDate.format(new Date(instant));
+}
+
 export function bookingDates({ firstDate, lastDate }: BookingWindow) {
-  const first = moscowDate.format(new Date(firstDate));
-  const last = new Date(moscowDate.format(new Date(lastDate)));
+  const first = moscowCalendarDate(firstDate);
+  const last = new Date(moscowCalendarDate(lastDate));
   const days = [];
 
   // Walk calendar dates in UTC once the Moscow day has been determined.
@@ -31,4 +35,15 @@ export function bookingDates({ firstDate, lastDate }: BookingWindow) {
 
 export function formatMoscowTime(instant: string) {
   return clock.format(new Date(instant));
+}
+
+const fullDate = new Intl.DateTimeFormat("ru-RU", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Europe/Moscow",
+});
+
+export function formatMeetingTime(interval: TimeInterval) {
+  return `${fullDate.format(new Date(interval.startAt))}, ${formatMoscowTime(interval.startAt)}–${formatMoscowTime(interval.endAt)} по Москве`;
 }
