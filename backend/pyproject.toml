@@ -2,13 +2,29 @@
 name = "call-calendar"
 version = "0.1.0"
 requires-python = ">=3.12,<3.13"
-dependencies = ["fastapi", "uvicorn"]
+dependencies = [
+    "email-validator>=2.4.0",
+    "fastapi",
+    "uvicorn",
+]
 
 [dependency-groups]
-dev = ["pytest", "ruff", "ty"]
+dev = [
+    "playwright>=1.65.3",
+    "pytest",
+    "ruff",
+    "ty",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 
 [tool.ruff.lint]
 extend-select = ["I", "B", "UP"]
+
+[tool.ruff]
+extend-exclude = ["generated"]
+force-exclude = true
+
+[tool.ty.src]
+exclude = ["generated"]

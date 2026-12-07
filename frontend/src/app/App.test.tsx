@@ -1,14 +1,13 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { renderPage } from "../../tests/render";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it } from "vitest";
+import { expect, it } from "vitest";
 import { App } from "./App";
-
-afterEach(cleanup);
 
 it.each(["navigation", "main"] as const)("opens booking from the home page %s", async (region) => {
   window.history.replaceState(null, "", "/");
   const guest = userEvent.setup();
-  render(<App />);
+  renderPage(<App />);
 
   const homeTitle = "Календарь звонков";
   screen.getByRole("heading", { level: 1, name: homeTitle });

@@ -10,17 +10,11 @@
 
 ## Стек
 
-Фронтенд использует React, TypeScript, Vite, shadcn/ui и Tailwind CSS. Бэкенд работает на Python, FastAPI и Uvicorn. В каркасе доступны стартовая страница и технический маршрут `GET /api/health`.
+Фронтенд использует React, TypeScript, Vite, shadcn/ui и Tailwind CSS. Бэкенд работает на Python, FastAPI и Uvicorn. Гостевой каталог на странице `/booking` получает типы встреч из SQLite через `GET /api/meeting-types`. По умолчанию сервер создаёт файл `backend/calendar.sqlite3`. Переменная `CALENDAR_DB` задаёт другой путь.
 
 ### Требования к API и генерации клиента
 
-Генерацию подключим с первой функцией бронирования. Для клиентского SDK используем генератор [typescript-axios](https://openapi-generator.tech/docs/generators/typescript-axios/), для маршрутов и моделей FastAPI — [python-fastapi](https://openapi-generator.tech/docs/generators/python-fastapi/).
-
-1. Описать API в TypeSpec.
-2. Из TypeSpec-контракта сгенерировать OpenAPI-спецификацию.
-3. Из этой спецификации сгенерировать клиентский SDK и использовать его во фронтенде для вызовов API.
-
-Если выбранный серверный фреймворк поддерживает генерацию типов и маршрутов, их нужно сгенерировать. Если серверного генератора нет, бэкенд реализуется по контракту, а соответствие контракту проверяется тестами.
+Контракт хранится в `api/*.tsp`. После изменения запустите `mise run generate-api` из корня проекта. TypeSpec создаст `api/openapi.json`, затем OpenAPI Generator выпустит TypeScript SDK (`typescript-axios`) в `frontend/generated` и маршруты и модели FastAPI (`python-fastapi`) в `backend/generated`. Коммитьте результат вместе с контрактом. CI повторяет генерацию и сравнивает файлы с Git.
 
 ## Установка
 
@@ -42,7 +36,9 @@ mise run setup
 
 ## Проверки
 
-Запустите `mise run check` из корня проекта. Эту же команду запускает GitHub Actions на каждый push. В неё входят линтинг, проверка форматирования и типов, сборка фронтенда и тесты. Vitest проверяет переход к записи с главной страницы, а pytest поднимает отдельный сервер на свободном порту для проверки API.
+Запустите `mise run check` из корня проекта. Эту же команду запускает GitHub Actions на каждый push. В неё входят линтинг, проверка форматирования и типов, сборка фронтенда и тесты. Vitest и MSW проверяют экраны гостя и владельца. Pytest проверяет реальный API по HTTP, включая конкурентные запросы и повторное подтверждение записи.
+
+После `mise run setup` запустите `mise run test-browser`. Команда устанавливает Chromium и запускает сквозной сценарий с Vite, Uvicorn и отдельной пустой SQLite-базой. Владелец создаёт тип встречи, Анна записывается на завтра по Москве, и владелец видит её в расписании. На чистом Linux для установки системных библиотек Chromium выполните `mise exec -- uv run --directory backend --locked playwright install-deps chromium`. В GitHub Actions сценарий проходит дважды на одном коммите.
 
 ## Сценарии бронирования для следующих этапов
 

@@ -38,6 +38,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.1",
     "jsdom": "31.0.1",
+    "msw": "2.15.0",
     "oxfmt": "0.81.0",
     "oxlint": "1.96.0",
     "steiger": "0.10.0",
