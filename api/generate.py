@@ -9,6 +9,9 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 API = ROOT / "api"
+OPENAPI = Path("api/openapi.json")
+SDK = Path("frontend/generated")
+BACKEND = Path("backend/generated")
 
 
 def generate(target: str, spec: Path, output: Path, *options: str) -> None:
@@ -34,7 +37,7 @@ def generate(target: str, spec: Path, output: Path, *options: str) -> None:
 
 
 def generate_contract(destination: Path) -> None:
-    spec = destination / "api/openapi.json"
+    spec = destination / OPENAPI
     subprocess.run(
         [
             "npm",
@@ -66,8 +69,8 @@ def generate_contract(destination: Path) -> None:
             str(API / "templates/python-fastapi"),
         )
 
-        sdk = destination / "frontend/generated"
-        backend = destination / "backend/generated"
+        sdk = destination / SDK
+        backend = destination / BACKEND
         # The CLI wrapper can exit successfully even when Java failed to start.
         for source in (ts / "api.ts", py / "src/generated/apis/default_api.py"):
             if not source.is_file():
@@ -83,34 +86,24 @@ def generate_contract(destination: Path) -> None:
 
 
 def check_generated() -> None:
-    tracked = subprocess.check_output(
-        [
-            "git",
-            "ls-files",
-            "--",
-            "api/openapi.json",
-            "frontend/generated",
-            "backend/generated",
-        ],
-        cwd=ROOT,
-        text=True,
-    ).splitlines()
+    paths = [OPENAPI, SDK, BACKEND]
     with tempfile.TemporaryDirectory() as temp:
         output = Path(temp)
         generate_contract(output)
-        produced = {
-            path.relative_to(output).as_posix()
-            for path in output.rglob("*")
-            if path.is_file()
-        }
-        different = produced.symmetric_difference(tracked)
-        for name in produced.intersection(tracked):
-            committed = ROOT / name
-            if (
-                not committed.is_file()
-                or committed.read_bytes() != (output / name).read_bytes()
-            ):
-                different.add(name)
+        # Git compares both trees to the commit that pre-push and CI will validate.
+        different: set[str] = set()
+        for tree in (ROOT, output):
+            git = ["git", f"--work-tree={tree}"]
+            changed = subprocess.check_output(
+                [*git, "diff", "--name-only", "HEAD", "--", *paths], cwd=ROOT, text=True
+            )
+            different.update(changed.splitlines())
+        new_outputs = subprocess.check_output(
+            ["git", f"--work-tree={output}", "ls-files", "--others", "--", *paths],
+            cwd=ROOT,
+            text=True,
+        )
+        different.update(new_outputs.splitlines())
         if different:
             raise SystemExit(
                 "Generated API differs. Run mise run generate-api and commit the changes:\n"
