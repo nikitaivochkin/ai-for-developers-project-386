@@ -1,4 +1,3 @@
-export const meetingTypesKey = () => ["meeting-types"] as const;
 export const bookingWindowKey = () => ["booking-window"] as const;
 export const availabilityDateKey = (date: string) => ["availability", date] as const;
 export const availabilityKey = (date: string, typeId: string) =>

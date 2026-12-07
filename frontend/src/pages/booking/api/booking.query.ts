@@ -1,12 +1,5 @@
 import { calendarApi, useApiQuery } from "@/shared/api";
-import { availabilityKey, bookingWindowKey, meetingTypesKey } from "./booking.keys";
-
-export function useMeetingTypes() {
-  return useApiQuery({
-    queryKey: meetingTypesKey(),
-    request: (signal) => calendarApi.listMeetingTypes({ signal }),
-  });
-}
+import { availabilityKey, bookingWindowKey } from "./booking.keys";
 
 export function useBookingWindow(enabled: boolean) {
   return useApiQuery({

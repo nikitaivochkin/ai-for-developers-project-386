@@ -1,6 +1,7 @@
+import { useMeetingTypes } from "@/entities/meeting-type";
 import { useEffect, useState } from "react";
 import { getProblemMessage, type TimeInterval } from "@/shared/api";
-import { useAvailability, useBookingWindow, useMeetingTypes } from "../api/booking.query";
+import { useAvailability, useBookingWindow } from "../api/booking.query";
 import { bookingDates, formatMoscowTime } from "../lib/calendar";
 
 const choiceClass =

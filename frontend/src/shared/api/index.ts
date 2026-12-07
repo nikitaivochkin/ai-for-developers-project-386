@@ -1,6 +1,11 @@
 export { ApiError } from "./api-error";
 export { calendarApi } from "./calendar-api";
 export { getFieldMessage, getProblemMessage } from "./problem-messages";
-export type { BookingWindow, MeetingType, TimeInterval } from "../../../generated";
+export type {
+  BookingWindow,
+  MeetingType,
+  MeetingTypeInput,
+  TimeInterval,
+} from "../../../generated";
 export { useApiMutation } from "./use-api-mutation";
 export { useApiQuery } from "./use-api-query";
