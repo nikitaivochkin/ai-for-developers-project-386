@@ -12,3 +12,10 @@ testpaths = ["tests"]
 
 [tool.ruff.lint]
 extend-select = ["I", "B", "UP"]
+
+[tool.ruff]
+extend-exclude = ["generated"]
+force-exclude = true
+
+[tool.ty.src]
+exclude = ["generated"]

@@ -2,7 +2,7 @@ import { AxiosError, isAxiosError, isCancel } from "axios";
 
 type FieldError = { code: string; detail: string } & (
   | { in: "body"; pointer: string }
-  | { in: "query"; name: string }
+  | { in: "query" | "header"; name: string }
 );
 
 interface ProblemDetails {
@@ -24,7 +24,7 @@ function isFieldError(value: unknown): value is FieldError {
     typeof value.code === "string" &&
     typeof value.detail === "string" &&
     ((value.in === "body" && typeof value.pointer === "string") ||
-      (value.in === "query" && typeof value.name === "string"))
+      ((value.in === "query" || value.in === "header") && typeof value.name === "string"))
   );
 }
 

@@ -10,17 +10,11 @@
 
 ## Стек
 
-Фронтенд использует React, TypeScript, Vite, shadcn/ui и Tailwind CSS. Бэкенд работает на Python, FastAPI и Uvicorn. В каркасе доступны стартовая страница и технический маршрут `GET /api/health`.
+Фронтенд использует React, TypeScript, Vite, shadcn/ui и Tailwind CSS. Бэкенд работает на Python, FastAPI и Uvicorn. Гостевой каталог на странице `/booking` получает типы встреч из SQLite через `GET /api/meeting-types`. По умолчанию сервер создаёт файл `backend/calendar.sqlite3`. Переменная `CALENDAR_DB` задаёт другой путь.
 
 ### Требования к API и генерации клиента
 
-Генерацию подключим с первой функцией бронирования. Для клиентского SDK используем генератор [typescript-axios](https://openapi-generator.tech/docs/generators/typescript-axios/), для маршрутов и моделей FastAPI — [python-fastapi](https://openapi-generator.tech/docs/generators/python-fastapi/).
-
-1. Описать API в TypeSpec.
-2. Из TypeSpec-контракта сгенерировать OpenAPI-спецификацию.
-3. Из этой спецификации сгенерировать клиентский SDK и использовать его во фронтенде для вызовов API.
-
-Если выбранный серверный фреймворк поддерживает генерацию типов и маршрутов, их нужно сгенерировать. Если серверного генератора нет, бэкенд реализуется по контракту, а соответствие контракту проверяется тестами.
+Контракт хранится в `api/*.tsp`. После изменения запустите `mise run generate-api` из корня проекта. TypeSpec создаст `api/openapi.json`, затем OpenAPI Generator выпустит TypeScript SDK (`typescript-axios`) в `frontend/generated` и маршруты и модели FastAPI (`python-fastapi`) в `backend/generated`. Коммитьте результат вместе с контрактом. CI повторяет генерацию и сравнивает файлы с Git.
 
 ## Установка
 

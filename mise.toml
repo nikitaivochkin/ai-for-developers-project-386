@@ -31,6 +31,7 @@ proxy = false
 run = [
   'uv sync --directory backend --locked --python "$(mise which python)"',
   "npm ci --prefix frontend",
+  "npm ci --prefix api",
   "hk install --mise",
 ]
 
@@ -67,3 +68,6 @@ run = [
 
 [tasks.check]
 depends = ["lint", "format-check", "typecheck", "build", "test"]
+
+[tasks."generate-api"]
+run = "python api/generate.py"
