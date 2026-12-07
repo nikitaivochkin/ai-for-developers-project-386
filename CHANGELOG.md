@@ -1,0 +1,24 @@
+# Changelog
+
+## [0.2.0](https://github.com/nikitaivochkin/ai-for-developers-project-386/compare/v0.1.0...v0.2.0) (2026-12-07)
+
+
+### Features
+
+* **api:** create meeting types and return problem details ([52e588b](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/52e588be1fee5ea94eb3a25ab45aba231e5f46f9))
+* **booking:** confirm guest meetings and recover lost responses ([2e61aff](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/2e61aff40a1b0606beee6dfb2e75f576c2b0fdea))
+* **booking:** let guests choose Moscow dates and available times ([37479ee](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/37479ee2d90cf823a7e0d4f20ad36a4f58f35d3b))
+* **calendar:** let owners create meeting types ([b3b20f0](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/b3b20f03167d409538594072b83fb0b65b7a947d))
+* **calendar:** merge meeting type creation ([#18](https://github.com/nikitaivochkin/ai-for-developers-project-386/issues/18)) ([6595662](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/65956625c62fa1c1b0e74ba8f06514b892d7c533))
+* **calendar:** добавить запись на звонок и расписание владельца ([7ddef9c](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/7ddef9c2523ef142eb921d6fb59459fa5d0b7f8c))
+* **catalog:** serve guest meeting types through generated API ([5b218e3](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/5b218e3f59ce635dc6990976fb8ce4bece2fb185))
+* **schedule:** confirm bookings atomically and replay successful requests ([7ec620f](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/7ec620f7d06b94a03900aaac6f85ac556bb16e2e))
+* **schedule:** list upcoming meetings in start order ([8c93340](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/8c933408a0acec5c11be4ee9f65a6c5a51461215))
+* **schedule:** serve Moscow booking window and free intervals ([c5a8ffb](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/c5a8ffbba3467e72f626e841b349829c75a38938))
+* **schedule:** show upcoming calls until their start time ([c7fef9f](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/c7fef9feaa78000c363289ad4b7ed6efcf0c7803))
+
+
+### Bug Fixes
+
+* **calendar:** align booking validation and recovery with the API contract ([eb4b7ae](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/eb4b7aea19530249b33bd078e4a5ddf1994f20f9))
+* **test:** запускать браузерную проверку при работающем dev-сервере ([#31](https://github.com/nikitaivochkin/ai-for-developers-project-386/issues/31)) ([76f2845](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/76f28452ee58277201378d3a2db88f5e81ab39e4))
