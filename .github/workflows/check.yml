@@ -28,7 +28,10 @@ jobs:
           test -z "$(git ls-files --others --exclude-standard -- frontend/generated backend/generated)"
       - name: Install Chromium system dependencies
         run: mise exec -- uv run --directory backend --locked playwright install-deps chromium
-      - name: Book a call twice from a fresh database in Chromium
+      - name: Book a call from a fresh database in Chromium
+        run: mise run test-browser
+      - name: Repeat the booking while the frontend dev server is running
         run: |
-          mise run test-browser
+          mise daemons start frontend
+          trap 'mise daemons stop frontend' EXIT
           mise run test-browser
