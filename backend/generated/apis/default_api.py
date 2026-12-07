@@ -1,5 +1,6 @@
 # Generated from the TypeSpec OpenAPI contract by OpenAPI Generator.
 from fastapi import APIRouter, Body, Header, Path, Query, Response
+import request_models
 from calendar_api import CalendarApi
 from datetime import date
 from pydantic import StrictStr
@@ -78,7 +79,7 @@ def list_meeting_types(
 )
 def create_meeting_type(
     response: Response,
-    meeting_type_input: MeetingTypeInput = Body(..., description=""),
+    meeting_type_input: request_models.MeetingTypeInput = Body(..., description=""),
 ) -> MeetingType:
     """Создание типа не занимает время. Повтор идентификатора сохраняет исходный тип."""
     return handlers.create_meeting_type(meeting_type_input, response=response)
@@ -119,7 +120,7 @@ def list_free_intervals(
 def confirm_meeting(
     response: Response,
     idempotency_key: UUID = Header(..., description=""),
-    confirm_meeting_input: ConfirmMeetingInput = Body(..., description=""),
+    confirm_meeting_input: request_models.ConfirmMeetingInput = Body(..., description=""),
 ) -> Meeting:
     """Первый запрос атомарно сохраняет встречу и ключ. Повтор с теми же данными возвращает исходный ответ до проверки текущего окна и занятости. Истечение ожидания записи — 503."""
     return handlers.confirm_meeting(idempotency_key, confirm_meeting_input, response=response)
