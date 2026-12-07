@@ -14,7 +14,9 @@ from playwright.sync_api import expect, sync_playwright
 
 
 @pytest.fixture
-def frontend_url(live_server: LiveServer, free_tcp_port: int) -> Iterator[str]:
+def frontend_url(
+    live_server: LiveServer, free_tcp_port: int, tmp_path: Path
+) -> Iterator[str]:
     frontend = Path(__file__).resolve().parents[2] / "frontend"
     host = "127.0.0.1"
     server = subprocess.Popen(
@@ -27,7 +29,11 @@ def frontend_url(live_server: LiveServer, free_tcp_port: int) -> Iterator[str]:
             "--strictPort",
         ],
         cwd=frontend,
-        env={**os.environ, "CALENDAR_API_ORIGIN": f"http://{host}:{live_server.port}"},
+        env={
+            **os.environ,
+            "CALENDAR_API_ORIGIN": f"http://{host}:{live_server.port}",
+            "CALENDAR_VITE_CACHE_DIR": str(tmp_path / "vite-cache"),
+        },
     )
     try:
         deadline = time.monotonic() + 30
