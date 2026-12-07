@@ -96,6 +96,16 @@ def test_fully_booked_day_returns_empty_list(live_server: LiveServer) -> None:
     ) == (200, [])
 
 
+def test_slot_date_is_required(live_server: LiveServer) -> None:
+    add_type(live_server, "intro", 30)
+    status, problem = live_server.request("GET", "/api/meeting-types/intro/slots")
+    assert status == 422
+    assert isinstance(problem, dict)
+    assert problem["code"] == "validation_failed"
+    [error] = problem["errors"]
+    assert (error["in"], error["name"], error["code"]) == ("query", "date", "required")
+
+
 def test_slot_date_accepts_only_full_calendar_dates(live_server: LiveServer) -> None:
     add_type(live_server, "intro", 30)
     for invalid in ("2026-12-08T00:00:00", "1796688000", "2026-02-30"):

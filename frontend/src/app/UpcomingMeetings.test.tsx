@@ -23,7 +23,7 @@ const schedule = [
     startAt: "2026-12-08T10:30:00+03:00",
     endAt: "2026-12-08T11:15:00+03:00",
     guestName: "Борис",
-    email: "boris@example.com",
+    email: "boris?team#1@example.com",
   },
 ];
 
@@ -46,12 +46,16 @@ it("opens the owner schedule from the header and shows each guest with their Mos
   anna.getByText(/8 декабря 2026.*10:00–10:30 по Москве/);
   anna.getByText("Знакомство");
   anna.getByText("Анна");
-  anna.getByText("anna@example.com");
+  expect(anna.getByRole("link", { name: "anna@example.com" }).getAttribute("href")).toBe(
+    "mailto:anna@example.com",
+  );
   const boris = within(rows[1]);
   boris.getByText(/8 декабря 2026.*10:30–11:15 по Москве/);
   boris.getByText("Консультация");
   boris.getByText("Борис");
-  boris.getByText("boris@example.com");
+  expect(boris.getByRole("link", { name: "boris?team#1@example.com" }).getAttribute("href")).toBe(
+    "mailto:boris%3Fteam%231@example.com",
+  );
 });
 
 it("removes each meeting at its exact start on the open schedule", async () => {

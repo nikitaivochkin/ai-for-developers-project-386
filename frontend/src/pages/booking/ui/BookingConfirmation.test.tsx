@@ -42,33 +42,41 @@ async function chooseMeeting(client?: QueryClient) {
   return user;
 }
 
-async function enterContacts(user: ReturnType<typeof userEvent.setup>) {
+async function enterContacts(user: ReturnType<typeof userEvent.setup>, address = email) {
   await user.type(screen.getByRole("textbox", { name: "Имя" }), guestName);
-  await user.type(screen.getByRole("textbox", { name: "Email" }), email);
+  await user.type(screen.getByRole("textbox", { name: "Email" }), address);
 }
 
-it("shows the selected meeting and confirms it through the SDK with a UUID", async () => {
-  let key: string | null = null;
-  let body: unknown;
-  server.use(
-    http.post("*/api/meetings", async ({ request }) => {
-      key = request.headers.get("Idempotency-Key");
-      body = await request.json();
-      return HttpResponse.json(meeting, { status: 201 });
-    }),
-  );
-  const user = await chooseMeeting();
-  const form = within(screen.getByRole("form", { name: "Подтверждение записи" }));
-  form.getByText("Знакомство");
-  form.getByText("8 декабря 2026 г., 10:00–10:30 по Москве");
-  await enterContacts(user);
-  await user.click(form.getByRole("button", { name: "Подтвердить запись" }));
-  const result = within(await screen.findByRole("region", { name: "Запись подтверждена" }));
-  result.getByText("Знакомство");
-  result.getByText("8 декабря 2026 г., 10:00–10:30 по Москве");
-  expect(body).toEqual({ guestName, email, meetingTypeId: "intro", startAt: morning.startAt });
-  expect(key).toMatch(/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i);
-});
+it.each(["anna!sales@example.com", "first/last@example.com"])(
+  "confirms the selected meeting for %s through the SDK with a UUID",
+  async (address) => {
+    let key: string | null = null;
+    let body: unknown;
+    server.use(
+      http.post("*/api/meetings", async ({ request }) => {
+        key = request.headers.get("Idempotency-Key");
+        body = await request.json();
+        return HttpResponse.json(meeting, { status: 201 });
+      }),
+    );
+    const user = await chooseMeeting();
+    const form = within(screen.getByRole("form", { name: "Подтверждение записи" }));
+    form.getByText("Знакомство");
+    form.getByText("8 декабря 2026 г., 10:00–10:30 по Москве");
+    await enterContacts(user, address);
+    await user.click(form.getByRole("button", { name: "Подтвердить запись" }));
+    const result = within(await screen.findByRole("region", { name: "Запись подтверждена" }));
+    result.getByText("Знакомство");
+    result.getByText("8 декабря 2026 г., 10:00–10:30 по Москве");
+    expect(body).toEqual({
+      guestName,
+      email: address,
+      meetingTypeId: "intro",
+      startAt: morning.startAt,
+    });
+    expect(key).toMatch(/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/i);
+  },
+);
 
 function problem(status: number, code: string, errors?: unknown[]) {
   return HttpResponse.json(
@@ -77,7 +85,7 @@ function problem(status: number, code: string, errors?: unknown[]) {
   );
 }
 
-it.each([0, 503, 500])(
+it.each([0, 500, 502, 503, 504])(
   "manually retries the original request after %i even after the interval disappears",
   async (status) => {
     const attempts: { key: string | null; body: unknown }[] = [];
@@ -85,6 +93,7 @@ it.each([0, 503, 500])(
       http.post("*/api/meetings", async ({ request }) => {
         attempts.push({ key: request.headers.get("Idempotency-Key"), body: await request.json() });
         if (attempts.length === 2) return HttpResponse.json(meeting);
+        if (status === 502 || status === 504) return HttpResponse.text("Gateway error", { status });
         return status
           ? problem(status, status === 503 ? "service_unavailable" : "internal_error")
           : HttpResponse.error();

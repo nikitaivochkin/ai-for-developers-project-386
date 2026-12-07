@@ -131,6 +131,23 @@ def test_guest_contact_errors_are_reported_together(calendar: LiveServer):
     assert all(e["detail"] and e["detail"].isascii() for e in problem["errors"])
 
 
+@pytest.mark.parametrize("time", ["10:07", "08:45", "17:45"])
+def test_invalid_contact_and_time_are_reported_together(
+    calendar: LiveServer, time: str
+):
+    problem = assert_problem(
+        confirm(
+            calendar, uuid4(), email="anna@", startAt=f"2026-12-08T{time}:00+03:00"
+        ),
+        422,
+        "validation_failed",
+    )
+    assert {(e["pointer"], e["code"]) for e in problem["errors"]} == {
+        ("/email", "invalid_email"),
+        ("/startAt", "invalid_value"),
+    }
+
+
 def test_invalid_start_points_to_start_field(calendar: LiveServer):
     for invalid in (
         "2026-12-08T10:00:00",
@@ -154,6 +171,7 @@ def test_key_errors_point_to_header(calendar: LiveServer):
     for headers, reason in [
         ({}, "required"),
         ({"Idempotency-Key": "invalid"}, "invalid_value"),
+        ({"Idempotency-Key": uuid4().hex}, "invalid_value"),
     ]:
         result = calendar.request_with_headers(
             "POST", "/api/meetings", BOOKING, headers
@@ -165,6 +183,33 @@ def test_key_errors_point_to_header(calendar: LiveServer):
             "Idempotency-Key",
             reason,
         )
+
+
+@pytest.mark.parametrize(
+    ("start", "code"), [({}, "required"), ({"startAt": "noon"}, "invalid_value")]
+)
+def test_invalid_key_and_start_report_each_location(calendar: LiveServer, start, code):
+    body = {name: value for name, value in BOOKING.items() if name != "startAt"}
+    problem = assert_problem(
+        calendar.request_with_headers("POST", "/api/meetings", body | start),
+        422,
+        "validation_failed",
+    )
+    assert {
+        (error["in"], error.get("pointer", error.get("name")), error["code"])
+        for error in problem["errors"]
+    } == {("body", "/startAt", code), ("header", "Idempotency-Key", "required")}
+
+
+def test_hyphenated_key_is_case_insensitive(calendar: LiveServer):
+    key = str(uuid4())
+    status, meeting = calendar.request(
+        "POST", "/api/meetings", BOOKING, {"Idempotency-Key": key.upper()}
+    )
+    assert status == 201
+    assert calendar.request(
+        "POST", "/api/meetings", BOOKING, {"Idempotency-Key": key}
+    ) == (200, meeting)
 
 
 def test_unknown_type_and_expired_date(calendar: LiveServer):

@@ -3,7 +3,7 @@ from fastapi import APIRouter, Body, Header, Path, Query, Response
 import request_models
 from calendar_api import CalendarApi
 from typing import Annotated
-from query_params import FullDate
+from request_params import FullDate, HyphenatedUUID
 from datetime import date
 from pydantic import StrictStr
 from typing import List
@@ -81,7 +81,8 @@ def list_meeting_types(
 )
 def create_meeting_type(
     response: Response,
-    meeting_type_input: request_models.MeetingTypeInput = Body(..., description=""),
+    *,
+    meeting_type_input: Annotated[request_models.MeetingTypeInput, Body(description="")],
 ) -> MeetingType:
     """Создание типа не занимает время. Повтор идентификатора сохраняет исходный тип."""
     return handlers.create_meeting_type(meeting_type_input, response=response)
@@ -99,8 +100,9 @@ def create_meeting_type(
     },
 )
 def list_free_intervals(
-    id: StrictStr = Path(..., description=""),
-    var_date: Annotated[FullDate, Query(alias="date")] = ...,
+    *,
+    id: Annotated[StrictStr, Path(description="")],
+    var_date: Annotated[FullDate, Query(description="", alias="date")],
 ) -> List[TimeInterval]:
     """Интервалы выбранного типа по возрастанию начала. Весь интервал входит в 09:00–18:00 по Москве и свободен для владельца. Возможные старты идут от 09:00 с шагом 15 минут."""
     return handlers.list_free_intervals(id, var_date)
@@ -121,8 +123,9 @@ def list_free_intervals(
 )
 def confirm_meeting(
     response: Response,
-    idempotency_key: UUID = Header(..., description=""),
-    confirm_meeting_input: request_models.ConfirmMeetingInput = Body(..., description=""),
+    *,
+    idempotency_key: Annotated[HyphenatedUUID, Header(description="")],
+    confirm_meeting_input: Annotated[request_models.ConfirmMeetingInput, Body(description="")],
 ) -> Meeting:
     """Первый запрос атомарно сохраняет встречу и ключ. Повтор с теми же данными возвращает исходный ответ до проверки текущего окна и занятости. Истечение ожидания записи — 503."""
     return handlers.confirm_meeting(idempotency_key, confirm_meeting_input, response=response)

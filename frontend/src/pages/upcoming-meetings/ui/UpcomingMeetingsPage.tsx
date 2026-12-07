@@ -50,7 +50,10 @@ function UpcomingList({ meetings }: { meetings: UpcomingMeeting[] }) {
           <p className="text-sm text-slate-600">{formatMeetingTime(meeting)}</p>
           <h2 className="mt-1 text-xl font-semibold">{meeting.meetingTypeName}</h2>
           <p className="mt-3">{meeting.guestName}</p>
-          <a href={`mailto:${meeting.email}`} className="break-all text-sm underline">
+          <a
+            href={`mailto:${encodeURIComponent(meeting.email).replace("%40", "@")}`}
+            className="break-all text-sm underline"
+          >
             {meeting.email}
           </a>
         </li>

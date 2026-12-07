@@ -56,6 +56,41 @@ def replay_booking(
     )
 
 
+def invalid_start_error() -> dict[str, str]:
+    return field_error(
+        ("body", "startAt"), "invalid_value", "Select a time slot within working hours."
+    )
+
+
+def collect_time_error(body: object, errors: list[dict[str, str]]) -> None:
+    # FastAPI stops before the booking handler if any header or body field is invalid.
+    if not isinstance(body, dict) or not isinstance(
+        raw_start := body.get("startAt"), str
+    ):
+        return
+    if any(error.get("pointer") == "/startAt" for error in errors):
+        return
+
+    try:
+        start = datetime.fromisoformat(raw_start.upper())
+    except ValueError:
+        errors.append(invalid_start_error())
+        return
+    duration = 1  # Even an unknown type must start on the grid, inside working hours.
+    type_id = body.get("meetingTypeId")
+    if isinstance(type_id, str):
+        with connect() as connection:
+            if meeting_type := get_meeting_type(connection, type_id):
+                duration = meeting_type.duration_minutes
+    try:
+        interval = availability.candidate_interval(start, duration)
+    except OverflowError:
+        # Such a date is outside the booking window, a conflict rather than a field error.
+        return
+    if interval is None:
+        errors.append(invalid_start_error())
+
+
 def confirm_meeting(key: UUID, data: ConfirmMeetingInput) -> tuple[Meeting, bool]:
     with booking_transaction() as connection:
         # Replay an accepted request even when its slot is taken or its date has expired.
@@ -75,16 +110,7 @@ def confirm_meeting(key: UUID, data: ConfirmMeetingInput) -> tuple[Meeting, bool
             data.start_at, meeting_type.duration_minutes
         )
         if interval is None:
-            raise ApiProblem(
-                "validation_failed",
-                errors=[
-                    field_error(
-                        ("body", "startAt"),
-                        "invalid_value",
-                        "Select a time slot within working hours.",
-                    )
-                ],
-            )
+            raise ApiProblem("validation_failed", errors=[invalid_start_error()])
         if availability.occupied_intervals(
             connection, interval.start_at, interval.end_at
         ):

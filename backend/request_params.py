@@ -1,6 +1,7 @@
 import re
 from datetime import date
 from typing import Annotated
+from uuid import UUID
 
 from pydantic import BeforeValidator
 
@@ -14,3 +15,13 @@ def require_full_date(value: object) -> str:
 
 
 FullDate = Annotated[date, BeforeValidator(require_full_date)]
+
+
+def require_hyphenated_uuid(value: str) -> UUID:
+    parsed = UUID(value)
+    if str(parsed) != value.lower():
+        raise ValueError("Use a hyphenated UUID.")
+    return parsed
+
+
+HyphenatedUUID = Annotated[UUID, BeforeValidator(require_hyphenated_uuid)]

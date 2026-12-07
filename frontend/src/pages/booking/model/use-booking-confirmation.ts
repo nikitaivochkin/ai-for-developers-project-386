@@ -7,7 +7,7 @@ import { useConfirmMeeting } from "../api/booking.mutation";
 
 const contactsSchema = z.object({
   guestName: z.string().trim().min(1, getFieldMessage("required")),
-  email: z.email(getFieldMessage("invalid_email")),
+  email: z.email({ pattern: z.regexes.unicodeEmail, error: getFieldMessage("invalid_email") }),
 });
 
 export type GuestContacts = z.infer<typeof contactsSchema>;
@@ -37,8 +37,9 @@ export function useBookingConfirmation(
   const sending = useRef(false);
   const retryable =
     mutation.error?.kind === "network" ||
-    mutation.error?.status === 500 ||
-    mutation.error?.status === 503;
+    (mutation.error?.status !== undefined &&
+      mutation.error.status >= 500 &&
+      mutation.error.status < 600);
 
   function submit(values: GuestContacts) {
     if (!slot || sending.current) return;

@@ -3,7 +3,7 @@ from fastapi import APIRouter, Body, Header, Path, Query, Response
 import request_models
 from calendar_api import CalendarApi
 from typing import Annotated
-from query_params import FullDate
+from request_params import FullDate, HyphenatedUUID
 {{#imports}}
 {{import}}
 {{/imports}}
@@ -28,7 +28,8 @@ def {{operationId}}(
     response: Response,
     {{/bodyParam}}
     {{#allParams}}
-    {{>endpoint_argument_definition}},
+    {{#-first}}*,
+    {{/-first}}{{>endpoint_argument_definition}},
     {{/allParams}}
 ) -> {{returnType}}{{^returnType}}None{{/returnType}}:
     {{#notes}}"""{{.}}"""
