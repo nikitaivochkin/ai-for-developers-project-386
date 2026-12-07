@@ -2,6 +2,8 @@
 from fastapi import APIRouter, Body, Header, Path, Query, Response
 import request_models
 from calendar_api import CalendarApi
+from typing import Annotated
+from query_params import FullDate
 from datetime import date
 from pydantic import StrictStr
 from typing import List
@@ -98,7 +100,7 @@ def create_meeting_type(
 )
 def list_free_intervals(
     id: StrictStr = Path(..., description=""),
-    var_date: date = Query(..., description="", alias="date"),
+    var_date: Annotated[FullDate, Query(alias="date")] = ...,
 ) -> List[TimeInterval]:
     """Интервалы выбранного типа по возрастанию начала. Весь интервал входит в 09:00–18:00 по Москве и свободен для владельца. Возможные старты идут от 09:00 с шагом 15 минут."""
     return handlers.list_free_intervals(id, var_date)

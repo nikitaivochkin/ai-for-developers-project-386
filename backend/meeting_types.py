@@ -1,3 +1,5 @@
+import sqlite3
+
 from database import connect
 from generated.models.meeting_type import MeetingType
 from generated.models.meeting_type_input import MeetingTypeInput
@@ -29,3 +31,13 @@ def create_meeting_type(data: MeetingTypeInput) -> MeetingType:
         if row is None:
             raise ApiProblem("meeting_type_id_taken")
         return MeetingType.model_validate(dict(row))
+
+
+def get_meeting_type(
+    connection: sqlite3.Connection, type_id: str
+) -> MeetingType | None:
+    row = connection.execute(
+        """SELECT id, name, description, duration_minutes FROM meeting_types WHERE id = ?""",
+        (type_id,),
+    ).fetchone()
+    return MeetingType.model_validate(dict(row)) if row else None

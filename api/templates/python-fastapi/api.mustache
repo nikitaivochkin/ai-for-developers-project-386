@@ -2,6 +2,8 @@
 from fastapi import APIRouter, Body, Header, Path, Query, Response
 import request_models
 from calendar_api import CalendarApi
+from typing import Annotated
+from query_params import FullDate
 {{#imports}}
 {{import}}
 {{/imports}}

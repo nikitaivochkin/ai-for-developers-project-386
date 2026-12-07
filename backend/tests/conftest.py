@@ -16,6 +16,12 @@ class LiveServer:
     port: int
     database: Path
 
+    def set_now(self, iso_datetime: str) -> None:
+        clock_file = self.database.with_name("clock")
+        pending = clock_file.with_suffix(".tmp")
+        pending.write_text(iso_datetime)
+        pending.replace(clock_file)
+
     def request(
         self,
         method: str,
@@ -52,22 +58,31 @@ def live_server(tmp_path: Path) -> Iterator[LiveServer]:
     database = tmp_path / "calendar.sqlite3"
     with socket.create_server(("127.0.0.1", 0)) as listener:
         port = listener.getsockname()[1]
+        live = LiveServer(port, database)
+        live.set_now("2026-12-07T20:59:59Z")
         server = subprocess.Popen(
             [
                 sys.executable,
                 "-m",
                 "uvicorn",
-                "main:app",
+                "clock_app:app",
+                "--app-dir",
+                "tests",
                 "--fd",
                 str(listener.fileno()),
             ],
             cwd=Path(__file__).resolve().parents[1],
-            env={**os.environ, "CALENDAR_DB": str(database)},
+            env={
+                **os.environ,
+                "CALENDAR_DB": str(database),
+                "TEST_CLOCK_FILE": str(tmp_path / "clock"),
+            },
             pass_fds=(listener.fileno(),),
         )
 
     try:
-        yield LiveServer(port, database)
+        assert live.request("GET", "/api/health")[0] == 200
+        yield live
     finally:
         server.terminate()
         try:

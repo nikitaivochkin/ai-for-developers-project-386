@@ -1,13 +1,24 @@
+from datetime import date
+
 from fastapi import Response
 
 import meeting_types
 from generated.apis.default_api_base import BaseDefaultApi
+from generated.models.booking_window import BookingWindow
 from generated.models.health200_response import Health200Response
 from generated.models.meeting_type import MeetingType
 from generated.models.meeting_type_input import MeetingTypeInput
+from generated.models.time_interval import TimeInterval
+from schedule import availability, clock
 
 
 class CalendarApi(BaseDefaultApi):
+    def get_booking_window(self) -> BookingWindow:
+        return availability.booking_window(clock.now())
+
+    def list_free_intervals(self, id: str, var_date: date) -> list[TimeInterval]:
+        return availability.list_free_intervals(id, var_date)
+
     def health(self) -> Health200Response:
         return Health200Response(status="ok")
 
