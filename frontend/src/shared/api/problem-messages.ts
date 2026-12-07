@@ -33,9 +33,9 @@ function lookup(dict: Record<string, string>, code: string | undefined, fallback
   return code && Object.hasOwn(dict, code) ? dict[code] : fallback;
 }
 
-export function getProblemMessage(error: ApiError, locale: Locale = "ru") {
+export function getProblemMessage(error: ApiError | ProblemCode, locale: Locale = "ru") {
   const { problems, unexpected } = messages[locale];
-  return lookup(problems, error.problem?.code, unexpected);
+  return lookup(problems, typeof error === "string" ? error : error.problem?.code, unexpected);
 }
 
 export function getFieldMessage(code: string, locale: Locale = "ru") {
