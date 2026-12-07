@@ -1,6 +1,6 @@
 import type { UseFormReturn } from "react-hook-form";
 import { getProblemMessage, type ApiError, type TimeInterval } from "@/shared/api";
-import { formatMeetingTime } from "../lib/calendar";
+import { formatMeetingTime } from "@/entities/meeting";
 import type { GuestContacts } from "../model/use-booking-confirmation";
 
 type Props = {

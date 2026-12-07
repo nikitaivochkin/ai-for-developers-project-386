@@ -1,7 +1,8 @@
+import { upcomingMeetingsKey } from "@/entities/meeting";
 import { useQueryClient } from "@tanstack/react-query";
 import { calendarApi, useApiMutation, type DefaultApiConfirmMeetingRequest } from "@/shared/api";
 import { moscowCalendarDate } from "../lib/calendar";
-import { availabilityDateKey, upcomingMeetingsKey } from "./booking.keys";
+import { availabilityDateKey } from "./booking.keys";
 
 export function useConfirmMeeting() {
   const client = useQueryClient();

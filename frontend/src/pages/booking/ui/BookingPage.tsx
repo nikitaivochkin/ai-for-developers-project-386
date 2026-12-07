@@ -4,7 +4,8 @@ import { useMeetingTypes } from "@/entities/meeting-type";
 import { useAvailability, useBookingWindow } from "../api/booking.query";
 import { useBookingConfirmation, type BookingConflict } from "../model/use-booking-confirmation";
 import { ConfirmationForm } from "./ConfirmationForm";
-import { bookingDates, formatMeetingTime, formatMoscowTime } from "../lib/calendar";
+import { formatMeetingTime, formatMoscowTime } from "@/entities/meeting";
+import { bookingDates } from "../lib/calendar";
 
 const choiceClass =
   "rounded-lg border border-slate-300 px-3 py-2 text-sm hover:border-slate-600 aria-pressed:bg-slate-900 aria-pressed:text-white";
