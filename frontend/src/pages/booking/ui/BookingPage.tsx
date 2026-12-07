@@ -1,8 +1,10 @@
-import { useMeetingTypes } from "@/entities/meeting-type";
 import { useEffect, useState } from "react";
 import { getProblemMessage, type TimeInterval } from "@/shared/api";
+import { useMeetingTypes } from "@/entities/meeting-type";
 import { useAvailability, useBookingWindow } from "../api/booking.query";
-import { bookingDates, formatMoscowTime } from "../lib/calendar";
+import { useBookingConfirmation, type BookingConflict } from "../model/use-booking-confirmation";
+import { ConfirmationForm } from "./ConfirmationForm";
+import { bookingDates, formatMeetingTime, formatMoscowTime } from "../lib/calendar";
 
 const choiceClass =
   "rounded-lg border border-slate-300 px-3 py-2 text-sm hover:border-slate-600 aria-pressed:bg-slate-900 aria-pressed:text-white";
@@ -12,7 +14,9 @@ export function BookingPage() {
   const [typeId, setTypeId] = useState("");
   const [date, setDate] = useState("");
   const [slot, setSlot] = useState<TimeInterval>();
-  const [notice, setNotice] = useState<"slot_taken" | "date_outside_booking_window">();
+  const [notice, setNotice] = useState<BookingConflict>();
+  const [showContacts, setShowContacts] = useState(false);
+  const confirmation = useBookingConfirmation(typeId, slot, handleConflict);
   const calendar = useBookingWindow(Boolean(typeId));
   const availability = useAvailability(date, typeId);
 
@@ -21,23 +25,32 @@ export function BookingPage() {
     if (notice === "date_outside_booking_window") void refreshWindow();
   }, [notice, refreshWindow]);
 
-  if (date && availability.error?.problem?.code === "date_outside_booking_window") {
-    setNotice("date_outside_booking_window");
-    setDate("");
-    setSlot(undefined);
+  if (
+    !confirmation.keepAttempt &&
+    date &&
+    availability.error?.problem?.code === "date_outside_booking_window"
+  ) {
+    handleConflict("date_outside_booking_window");
   }
 
   if (
+    !confirmation.keepAttempt &&
     slot &&
     availability.isSuccess &&
     !availability.data.some((item) => Date.parse(item.startAt) === Date.parse(slot.startAt))
   ) {
+    handleConflict("slot_taken");
+  }
+
+  function handleConflict(reason: BookingConflict) {
+    if (reason === "date_outside_booking_window") setDate("");
     setSlot(undefined);
-    setNotice("slot_taken");
+    setNotice(reason);
   }
 
   function selectType(id: string) {
     if (id === typeId) return;
+    confirmation.reset();
     setNotice(undefined);
     setTypeId(id);
     setSlot(undefined);
@@ -51,14 +64,33 @@ export function BookingPage() {
 
   function selectDate(day: string) {
     if (day === date) return;
+    confirmation.reset();
     setNotice(undefined);
     setDate(day);
     setSlot(undefined);
   }
 
+  if (confirmation.meeting) {
+    return (
+      <section aria-labelledby="confirmed-heading" className="space-y-3">
+        <h1 id="confirmed-heading" className="text-4xl font-bold">
+          Запись подтверждена
+        </h1>
+        <p className="text-xl font-semibold">{confirmation.meeting.meetingTypeName}</p>
+        <p>{formatMeetingTime(confirmation.meeting)}</p>
+      </section>
+    );
+  }
+
+  const missingType = [availability.error, confirmation.error].some(
+    (error) => error?.problem?.code === "meeting_type_not_found",
+  );
+  const formError = notice ? null : confirmation.error;
+
   return (
     <section className="space-y-6">
       <h1 className="text-4xl font-bold tracking-tight text-slate-950">Запись на звонок</h1>
+      {confirmation.typeError && <p role="alert">{confirmation.typeError}</p>}
       {catalog.isPending && <p role="status">Загружаем типы встреч…</p>}
       {catalog.data?.length === 0 && <p>Пока нет типов встреч для записи.</p>}
       {catalog.error && catalog.error.kind !== "cancelled" && (
@@ -71,6 +103,7 @@ export function BookingPage() {
               <h2 className="text-xl font-semibold text-slate-900">
                 <button
                   type="button"
+                  disabled={confirmation.isPending}
                   aria-pressed={type.id === typeId}
                   className="text-left underline-offset-4 hover:underline aria-pressed:underline"
                   onClick={() => selectType(type.id)}
@@ -91,7 +124,7 @@ export function BookingPage() {
             <p role="alert">{getProblemMessage(calendar.error)}</p>
           )}
           {calendar.data && (
-            <fieldset>
+            <fieldset disabled={confirmation.isPending}>
               <legend className="mb-3 text-xl font-semibold">Дата по Москве</legend>
               <div className="flex max-w-3xl flex-wrap gap-2">
                 {bookingDates(calendar.data).map((day) => (
@@ -110,15 +143,20 @@ export function BookingPage() {
           )}
           {notice && <p role="status">{getProblemMessage(notice)}</p>}
           {date && (
-            <fieldset>
+            <fieldset
+              disabled={
+                confirmation.isPending || (notice === "slot_taken" && availability.isFetching)
+              }
+            >
               <legend className="mb-3 text-xl font-semibold">Время по Москве</legend>
+              {confirmation.timeError && <p role="alert">{confirmation.timeError}</p>}
               {availability.data?.length === 0 && (
                 <p>Свободных интервалов нет. Выберите другой день.</p>
               )}
               {availability.error && availability.error.kind !== "cancelled" && (
                 <p role="alert">{getProblemMessage(availability.error)}</p>
               )}
-              {availability.error?.problem?.code === "meeting_type_not_found" && (
+              {missingType && (
                 <button type="button" className={choiceClass} onClick={returnToCatalog}>
                   Вернуться в каталог
                 </button>
@@ -135,7 +173,10 @@ export function BookingPage() {
                       Date.parse(slot.startAt) === Date.parse(interval.startAt)
                     }
                     onClick={() => {
+                      if (slot && Date.parse(slot.startAt) === Date.parse(interval.startAt)) return;
+                      confirmation.reset();
                       setSlot(interval);
+                      setShowContacts(true);
                       setNotice(undefined);
                     }}
                   >
@@ -144,6 +185,18 @@ export function BookingPage() {
                 ))}
               </div>
             </fieldset>
+          )}
+          {showContacts && (
+            <ConfirmationForm
+              form={confirmation.form}
+              onSubmit={confirmation.submit}
+              slot={slot}
+              typeName={catalog.data?.find((type) => type.id === typeId)?.name ?? typeId}
+              error={formError}
+              retryable={confirmation.retryable}
+              onEdit={confirmation.reset}
+              pending={confirmation.isPending}
+            />
           )}
         </>
       )}
