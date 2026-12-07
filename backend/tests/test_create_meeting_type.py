@@ -24,6 +24,7 @@ def test_owner_creates_meeting_type_visible_in_catalog(live_server: LiveServer) 
         "durationMinutes": 20,
     }
     assert live_server.request("GET", "/api/meeting-types") == (200, [created])
+    assert live_server.request("GET", "/api/meetings/upcoming") == (200, [])
 
 
 def test_duplicate_id_keeps_original_type_and_name_can_repeat(

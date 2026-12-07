@@ -9,10 +9,15 @@ from generated.models.health200_response import Health200Response
 from generated.models.meeting_type import MeetingType
 from generated.models.meeting_type_input import MeetingTypeInput
 from generated.models.time_interval import TimeInterval
+from generated.models.upcoming_meeting import UpcomingMeeting
 from schedule import availability, clock
+from schedule.upcoming import list_upcoming_meetings
 
 
 class CalendarApi(BaseDefaultApi):
+    def list_upcoming_meetings(self) -> list[UpcomingMeeting]:
+        return list_upcoming_meetings(clock.now())
+
     def get_booking_window(self) -> BookingWindow:
         return availability.booking_window(clock.now())
 
