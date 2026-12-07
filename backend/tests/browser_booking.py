@@ -58,6 +58,7 @@ def test_owner_sees_the_guests_confirmed_booking(
     now = datetime.fromisoformat("2026-12-07T22:00:00+00:00")
     live_server.set_now(now.isoformat())
     meeting_time = "9 декабря 2026 г., 10:00–10:30 по Москве"
+    guest_email = "anna?team@example.com"
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -78,7 +79,7 @@ def test_owner_sees_the_guests_confirmed_booking(
         guest.get_by_role("button", name="9 декабря", exact=True).click()
         guest.get_by_role("button", name="10:00–10:30").click()
         guest.get_by_label("Имя").fill("Анна")
-        guest.get_by_label("Email").fill("anna@example.com")
+        guest.get_by_label("Email").fill(guest_email)
         guest.get_by_role("button", name="Подтвердить запись").click()
         confirmation = guest.get_by_role("region", name="Запись подтверждена")
         expect(confirmation.get_by_text("Знакомство", exact=True)).to_be_visible()
@@ -91,5 +92,7 @@ def test_owner_sees_the_guests_confirmed_booking(
         expect(meeting.get_by_role("heading", name="Знакомство")).to_be_visible()
         expect(meeting.get_by_text(meeting_time, exact=True)).to_be_visible()
         expect(meeting.get_by_text("Анна", exact=True)).to_be_visible()
-        expect(meeting.get_by_role("link", name="anna@example.com")).to_be_visible()
+        email_link = meeting.get_by_role("link", name=guest_email, exact=True)
+        expect(email_link).to_be_visible()
+        expect(email_link).to_have_attribute("href", "mailto:anna%3Fteam@example.com")
         browser.close()
