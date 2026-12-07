@@ -30,6 +30,14 @@ def confirm(server: LiveServer, key: UUID, **overrides: str):
     )
 
 
+def only_upcoming_meeting(calendar: LiveServer) -> dict:
+    status, upcoming = calendar.request("GET", "/api/meetings/upcoming")
+    assert status == 200
+    assert isinstance(upcoming, list)
+    [meeting] = upcoming
+    return meeting
+
+
 def test_retry_after_midnight_returns_original_meeting(calendar: LiveServer):
     key = uuid4()
     status, created, _ = confirm(calendar, key)
@@ -45,6 +53,7 @@ def test_retry_after_midnight_returns_original_meeting(calendar: LiveServer):
     assert created["id"]
     calendar.set_now("2026-12-07T21:00:00Z")
     assert confirm(calendar, key, startAt="2026-12-08T07:00:00Z")[:2] == (200, created)
+    assert only_upcoming_meeting(calendar)["id"] == created["id"]
 
 
 def assert_problem(result, status, code):
@@ -83,8 +92,7 @@ def test_two_guests_race_and_adjacent_booking_succeeds(calendar: LiveServer):
     assert status == 201
     assert_problem(conflict, 409, "slot_taken")
     assert isinstance(winner, dict)
-    with sqlite3.connect(calendar.database) as db:
-        assert db.execute("SELECT id FROM meetings").fetchall() == [(winner["id"],)]
+    assert only_upcoming_meeting(calendar)["id"] == winner["id"]
     assert confirm(calendar, uuid4(), startAt="2026-12-08T10:30:00+03:00")[0] == 201
 
 
@@ -92,6 +100,7 @@ def test_changed_request_cannot_reuse_key(calendar: LiveServer):
     key = uuid4()
     status, created, _ = confirm(calendar, key, guestName=" Анна")
     assert status == 201
+    assert isinstance(created, dict)
     for change in (
         {"meetingTypeId": "consult"},
         {"startAt": "2026-12-08T12:00:00+03:00"},
@@ -104,10 +113,9 @@ def test_changed_request_cannot_reuse_key(calendar: LiveServer):
             "idempotency_key_reused",
         )
     assert confirm(calendar, key, guestName=" Анна")[:2] == (200, created)
-    with sqlite3.connect(calendar.database) as db:
-        assert db.execute("SELECT guest_name, email FROM meetings").fetchall() == [
-            (" Анна", "anna@example.com")
-        ]
+    meeting = only_upcoming_meeting(calendar)
+    assert meeting["id"] == created["id"]
+    assert (meeting["guestName"], meeting["email"]) == ("Анна", "anna@example.com")
 
 
 def test_guest_contact_errors_are_reported_together(calendar: LiveServer):
