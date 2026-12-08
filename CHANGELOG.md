@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.3.0](https://github.com/nikitaivochkin/ai-for-developers-project-386/compare/v0.2.1...v0.3.0) (2026-12-08)
+
+
+### Features
+
+* **booking:** вынеси подтверждение записи в отдельный шаг ([#38](https://github.com/nikitaivochkin/ai-for-developers-project-386/issues/38)) ([07535d5](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/07535d503caa8035b5b3ac0f21e0c713f6fc27c2))
+* **booking:** обнови доступность и открой повторную запись после подтверждения ([#39](https://github.com/nikitaivochkin/ai-for-developers-project-386/issues/39)) ([1e7af23](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/1e7af23ea9061e635b8b4ef087c691a686edab62))
+* **booking:** покажи доступность в календаре месяца ([#36](https://github.com/nikitaivochkin/ai-for-developers-project-386/issues/36)) ([da8a9f5](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/da8a9f5f0cd30e3881208c80b95ceafee721089d))
+* **booking:** сохрани выбор слота при перелистывании календаря ([#37](https://github.com/nikitaivochkin/ai-for-developers-project-386/issues/37)) ([75784de](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/75784de7bcada9f6c1e55609574c9e16d1fb730f))
+
+
+### Bug Fixes
+
+* **booking:** уточни подтверждение и обновление доступности ([#35](https://github.com/nikitaivochkin/ai-for-developers-project-386/issues/35)) ([576be59](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/576be596b79963f431336960bad76d160410304c))
+
 ## [0.2.1](https://github.com/nikitaivochkin/ai-for-developers-project-386/compare/v0.2.0...v0.2.1) (2026-12-08)
 
 
