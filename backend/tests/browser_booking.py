@@ -12,7 +12,7 @@ from uuid import uuid4
 
 import pytest
 from conftest import LiveServer
-from playwright.sync_api import Page, Request, expect, sync_playwright
+from playwright.sync_api import Locator, Page, Request, expect, sync_playwright
 
 
 @pytest.fixture
@@ -69,6 +69,19 @@ def choose_slot(
     page.get_by_role("button", name="Продолжить").click()
 
 
+def assert_same_row(*panels: Locator) -> None:
+    previous_right = None
+    top = None
+    for panel in panels:
+        box = panel.bounding_box()
+        assert box is not None
+        if previous_right is not None:
+            assert previous_right < box["x"]
+            assert box["y"] == top
+        previous_right = box["x"] + box["width"]
+        top = box["y"]
+
+
 def test_owner_sees_the_guests_confirmed_booking(
     frontend_url: str, live_server: LiveServer
 ) -> None:
@@ -90,11 +103,48 @@ def test_owner_sees_the_guests_confirmed_booking(
         owner.get_by_role("button", name="Создать тип встречи").click()
         expect(owner.get_by_role("heading", name="Знакомство")).to_be_visible()
 
-        guest = browser.new_page(timezone_id="America/Los_Angeles")
+        guest = browser.new_page(
+            timezone_id="America/Los_Angeles", viewport={"width": 1400, "height": 1050}
+        )
         guest.clock.set_fixed_time(now)
-        choose_slot(guest, frontend_url, "Знакомство", "9 декабря", "10:00–10:30")
+        guest.goto(frontend_url + "/booking")
+        meeting_type = guest.get_by_role("button", name="Знакомство")
+        meeting_type.click()
+        guest.get_by_role("button", name="Назад").click()
+        meeting_type.click()
+        summary = guest.get_by_role("region", name="Информация")
+        calendar = guest.get_by_role("region", name="Календарь")
+        slots = guest.get_by_role("region", name="Статус слотов")
+        form = guest.get_by_role("form", name="Подтверждение записи")
+        proceed = guest.get_by_role("button", name="Продолжить")
+        first_choice = slots.get_by_role("button", name="09:00–09:30")
+        expect(proceed).to_be_disabled()
+        first_choice.click()
+        expect(first_choice).to_have_attribute("aria-pressed", "true")
+        expect(summary.get_by_text("09:00–09:30")).to_be_visible()
+        expect(proceed).to_be_enabled()
+        expect(form).to_have_count(0)
+        assert_same_row(summary, calendar, slots)
+
+        proceed.click()
+        expect(calendar).to_have_count(0)
+        expect(slots).to_have_count(0)
+        assert_same_row(summary, form)
+        for value in ("среда, 9 декабря", "09:00–09:30", "30 мин", "35"):
+            expect(summary.get_by_text(value, exact=True)).to_be_visible()
         guest.get_by_label("Имя").fill("Анна")
         guest.get_by_label("Email").fill(guest_email)
+        form.get_by_role("button", name="Изменить").click()
+        expect(form).to_have_count(0)
+        expect(
+            calendar.get_by_role("button", name="9 декабря", exact=True)
+        ).to_have_attribute("aria-pressed", "true")
+        expect(first_choice).to_have_attribute("aria-pressed", "true")
+        slots.get_by_role("button", name="10:00–10:30").click()
+        proceed.click()
+        expect(summary.get_by_text("10:00–10:30")).to_be_visible()
+        expect(guest.get_by_label("Имя")).to_have_value("Анна")
+        expect(guest.get_by_label("Email")).to_have_value(guest_email)
         guest.get_by_role("button", name="Подтвердить запись").click()
         confirmation = guest.get_by_role("region", name="Запись подтверждена")
         expect(confirmation.get_by_text("Знакомство", exact=True)).to_be_visible()
@@ -154,6 +204,7 @@ def test_second_guest_recovers_from_cross_type_conflict(
         ).to_be_visible()
         expect(second.get_by_role("button", name="10:30–11:00")).to_be_disabled()
         second.get_by_role("button", name="11:00–11:30").click()
+        second.get_by_role("button", name="Продолжить").click()
         expect(second.get_by_label("Имя")).to_have_value("Борис")
         expect(second.get_by_label("Email")).to_have_value("boris@example.com")
         submit.click()

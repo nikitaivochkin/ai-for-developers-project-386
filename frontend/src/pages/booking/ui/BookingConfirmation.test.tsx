@@ -65,8 +65,6 @@ it.each(["anna!sales@example.com", "first/last@example.com"])(
     );
     const user = await chooseMeeting();
     const form = within(screen.getByRole("form", { name: "Подтверждение записи" }));
-    form.getByText("Знакомство");
-    form.getByText("8 декабря 2026 г., 10:00–10:30 по Москве");
     await enterContacts(user, address);
     await user.click(form.getByRole("button", { name: "Подтвердить запись" }));
     const result = within(await screen.findByRole("region", { name: "Запись подтверждена" }));
@@ -114,7 +112,7 @@ it.each([0, 500, 502, 503, 504])(
       ),
     );
     window.dispatchEvent(new Event("visibilitychange"));
-    await screen.findByText("Свободных интервалов нет. Выберите другой день.");
+    await within(screen.getByRole("region", { name: "Информация" })).findByText("0");
     expect(screen.getByDisplayValue(guestName)).toBeTruthy();
     expect(screen.getByDisplayValue(email)).toBeTruthy();
     expect(attempts).toHaveLength(1);
@@ -160,6 +158,7 @@ it("refreshes the selected type on conflict, invalidates other types for the day
   await screen.findByRole("button", { name: "11:00–11:30" });
   await user.click(screen.getByRole("button", { name: "11:00–11:30" }));
   expect(screen.getByRole("button", { name: "10:00–10:30" }).hasAttribute("disabled")).toBe(true);
+  await user.click(screen.getByRole("button", { name: "Продолжить" }));
   expect(screen.getByDisplayValue(guestName)).toBeTruthy();
   expect(screen.getByDisplayValue(email)).toBeTruthy();
   expect(
@@ -214,7 +213,20 @@ it("refreshes an expired date after submission and keeps contacts ready for anot
   await enterContacts(user);
   server.use(
     http.get("*/api/meeting-types/intro/availability", () =>
-      HttpResponse.json(decemberGrid({}, 9)),
+      HttpResponse.json(
+        decemberGrid(
+          {
+            "2026-12-09": [
+              {
+                available: true,
+                startAt: "2026-12-09T07:00:00Z",
+                endAt: "2026-12-09T07:30:00Z",
+              },
+            ],
+          },
+          9,
+        ),
+      ),
     ),
     http.get("*/api/booking-window", () =>
       HttpResponse.json({
@@ -229,11 +241,12 @@ it("refreshes an expired date after submission and keeps contacts ready for anot
   );
   screen.getByText("Выберите другую дату.");
   expect(screen.getByRole("button", { name: "8 декабря" }).hasAttribute("disabled")).toBe(true);
+  expect(screen.getByRole("button", { name: "Продолжить" }).hasAttribute("disabled")).toBe(true);
+  await user.click(screen.getByRole("button", { name: "9 декабря" }));
+  await user.click(screen.getByRole("button", { name: "10:00–10:30" }));
+  await user.click(screen.getByRole("button", { name: "Продолжить" }));
   expect(screen.getByDisplayValue(guestName)).toBeTruthy();
   expect(screen.getByDisplayValue(email)).toBeTruthy();
-  expect(screen.getByRole("button", { name: "Подтвердить запись" }).hasAttribute("disabled")).toBe(
-    true,
-  );
 });
 
 it("offers a fresh catalog after confirmation reports an unknown meeting type", async () => {
@@ -269,6 +282,7 @@ it.each(["Имя", "Email", "время", "тип"])(
       const input = screen.getByRole("textbox", { name: choice });
       await user.type(input, "x{Backspace}");
     } else {
+      await user.click(screen.getByRole("button", { name: "Изменить" }));
       if (choice === "тип") {
         await user.click(screen.getByRole("button", { name: "Назад" }));
         await user.click(screen.getByRole("button", { name: "Обзор" }));
@@ -282,7 +296,7 @@ it.each(["Имя", "Email", "время", "тип"])(
         await user.click(screen.getByRole("button", { name: "11:00–11:30" }));
       }
       await user.click(await screen.findByRole("button", { name: "10:00–10:30" }));
-      if (choice === "тип") await user.click(screen.getByRole("button", { name: "Продолжить" }));
+      await user.click(screen.getByRole("button", { name: "Продолжить" }));
     }
     await user.click(screen.getByRole("button", { name: "Подтвердить запись" }));
     await screen.findByRole("region", { name: "Запись подтверждена" });
@@ -302,7 +316,7 @@ it.each([
   await screen.findByText(message);
   expect(screen.getByDisplayValue(guestName)).toBeTruthy();
   expect(screen.getByDisplayValue(email)).toBeTruthy();
-  screen.getByRole("button", { name: "10:00–10:30", pressed: true });
+  within(screen.getByRole("region", { name: "Информация" })).getByText("10:00–10:30");
 });
 
 it("rejects blank contacts locally, then sends one request for a double click", async () => {

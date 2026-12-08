@@ -1,4 +1,5 @@
-import type { CalendarDay } from "@/shared/api";
+import { formatMoscowTime } from "@/entities/meeting";
+import type { CalendarDay, TimeInterval } from "@/shared/api";
 
 const moscowDate = new Intl.DateTimeFormat("sv-SE", {
   year: "numeric",
@@ -48,4 +49,8 @@ export function initialMonthGrid(windowStart: string) {
 
 export function freeCount(day: CalendarDay) {
   return day.slots.filter((slot) => slot.available).length;
+}
+
+export function timeLabel(slot: TimeInterval) {
+  return `${formatMoscowTime(slot.startAt)}–${formatMoscowTime(slot.endAt)}`;
 }

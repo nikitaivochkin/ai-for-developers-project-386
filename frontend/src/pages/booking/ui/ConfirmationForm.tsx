@@ -1,27 +1,24 @@
 import type { UseFormReturn } from "react-hook-form";
-import { getProblemMessage, type ApiError, type TimeInterval } from "@/shared/api";
-import { formatMeetingTime } from "@/entities/meeting";
+import { getProblemMessage, type ApiError } from "@/shared/api";
 import type { GuestContacts } from "../model/use-booking-confirmation";
 
 type Props = {
   form: UseFormReturn<GuestContacts>;
-  slot: TimeInterval | undefined;
-  typeName: string;
   error: ApiError | null;
   retryable: boolean;
-  onEdit: () => void;
+  onContactsChange: () => void;
+  onChangeSlot: () => void;
   pending: boolean;
   onSubmit: (values: GuestContacts) => void;
 };
 
 export function ConfirmationForm({
   form,
-  slot,
-  typeName,
   pending,
   retryable,
   error,
-  onEdit,
+  onContactsChange,
+  onChangeSlot,
   onSubmit,
 }: Props) {
   const {
@@ -33,30 +30,35 @@ export function ConfirmationForm({
     <form
       aria-labelledby="confirm-heading"
       noValidate
-      onChange={onEdit}
+      onChange={onContactsChange}
       onSubmit={handleSubmit(onSubmit)}
-      className="max-w-md space-y-4 rounded-xl border border-slate-200 p-5"
+      className="min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
     >
-      <h2 id="confirm-heading" className="text-xl font-semibold">
-        Подтверждение записи
-      </h2>
-      {slot && (
-        <div>
-          <p className="font-semibold">{typeName}</p>
-          <p>{formatMeetingTime(slot)}</p>
-        </div>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 id="confirm-heading" className="text-lg font-semibold text-slate-950">
+          Подтверждение записи
+        </h2>
+        <button
+          type="button"
+          disabled={pending}
+          onClick={onChangeSlot}
+          className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium disabled:opacity-50"
+        >
+          Изменить
+        </button>
+      </div>
       {(["guestName", "email"] as const).map((field) => (
         <div key={field}>
-          <label htmlFor={field} className="block font-medium">
+          <label htmlFor={field} className="sr-only">
             {field === "email" ? "Email" : "Имя"}
           </label>
           <input
+            placeholder={field === "email" ? "Email" : "Имя"}
             readOnly={pending}
             id={field}
             type={field === "email" ? "email" : "text"}
             autoComplete={field === "email" ? "email" : "name"}
-            className="mt-1 w-full rounded-lg border border-slate-400 p-2"
+            className="w-full rounded-lg border border-slate-300 bg-slate-50 px-3 py-2"
             {...register(field)}
             aria-invalid={Boolean(errors[field])}
             aria-describedby={errors[field] ? field + "-error" : undefined}
@@ -70,9 +72,9 @@ export function ConfirmationForm({
       ))}
       {error && error.kind !== "cancelled" && <p role="alert">{getProblemMessage(error)}</p>}
       <button
-        disabled={pending || !slot}
+        disabled={pending}
         type="submit"
-        className="rounded-lg bg-slate-900 px-4 py-2 font-medium text-white disabled:opacity-60"
+        className="w-full rounded-lg bg-orange-600 px-4 py-2 font-medium text-white disabled:opacity-60"
       >
         {retryable ? "Повторить" : "Подтвердить запись"}
       </button>
