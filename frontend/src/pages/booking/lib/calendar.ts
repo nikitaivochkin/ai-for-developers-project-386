@@ -1,4 +1,5 @@
-import type { BookingWindow, CalendarDay } from "@/shared/api";
+import { formatMoscowTime } from "@/entities/meeting";
+import type { BookingWindow, CalendarDay, TimeInterval } from "@/shared/api";
 
 const moscowDate = new Intl.DateTimeFormat("sv-SE", {
   year: "numeric",
@@ -79,4 +80,8 @@ export function emptyGridMessage(
   return lastDate > lastVisible
     ? "В этой сетке нет свободного времени. Посмотрите следующий месяц."
     : "В этой сетке нет свободного времени. Посмотрите предыдущий месяц.";
+}
+
+export function timeLabel(slot: TimeInterval) {
+  return `${formatMoscowTime(slot.startAt)}–${formatMoscowTime(slot.endAt)}`;
 }

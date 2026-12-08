@@ -5,6 +5,7 @@ import { useBookingCalendar } from "../model/use-booking-calendar";
 import { useBookingConfirmation, type BookingConflict } from "../model/use-booking-confirmation";
 import { ConfirmationForm } from "./ConfirmationForm";
 import { formatMeetingTime } from "@/entities/meeting";
+import { BookingSummary } from "./BookingSummary";
 import { SlotSelection } from "./SlotSelection";
 
 const choiceClass =
@@ -52,6 +53,7 @@ export function BookingPage() {
   }
 
   function handleConflict(reason: BookingConflict) {
+    setShowContacts(false);
     if (reason === "date_outside_booking_window") setDate("");
     setSlot(undefined);
     setNotice(reason);
@@ -147,39 +149,47 @@ export function BookingPage() {
             </button>
           )}
           {grid && availability.data && selectedType && (
-            <SlotSelection
-              month={grid.label}
-              emptyMessage={emptyMessage}
-              onPreviousMonth={previousMonth}
-              onNextMonth={nextMonth}
-              days={availability.data}
-              day={day}
-              slot={slot}
-              duration={selectedType.durationMinutes}
-              pending={confirmation.isPending}
-              refreshingAfterConflict={notice === "slot_taken" && availability.isFetching}
-              onDay={selectDate}
-              onSlot={(item) => {
-                if (slot && Date.parse(slot.startAt) === Date.parse(item.startAt)) return;
-                confirmation.reset();
-                setSlot(item);
-                setNotice(undefined);
-              }}
-              onBack={returnToCatalog}
-              onContinue={() => setShowContacts(true)}
-            />
-          )}
-          {showContacts && (
-            <ConfirmationForm
-              form={confirmation.form}
-              onSubmit={confirmation.submit}
-              slot={slot}
-              typeName={selectedType?.name ?? typeId}
-              error={formError}
-              retryable={confirmation.retryable}
-              onEdit={confirmation.reset}
-              pending={confirmation.isPending}
-            />
+            <div
+              className={
+                showContacts
+                  ? "grid gap-4 sm:grid-cols-[0.9fr_1fr]"
+                  : "grid gap-4 lg:grid-cols-[0.9fr_1.4fr_1fr]"
+              }
+            >
+              <BookingSummary day={day} slot={slot} duration={selectedType.durationMinutes} />
+              {showContacts ? (
+                <ConfirmationForm
+                  form={confirmation.form}
+                  onSubmit={confirmation.submit}
+                  error={formError}
+                  retryable={confirmation.retryable}
+                  onContactsChange={confirmation.reset}
+                  onChangeSlot={() => setShowContacts(false)}
+                  pending={confirmation.isPending}
+                />
+              ) : (
+                <SlotSelection
+                  month={grid.label}
+                  emptyMessage={emptyMessage}
+                  onPreviousMonth={previousMonth}
+                  onNextMonth={nextMonth}
+                  days={availability.data}
+                  day={day}
+                  slot={slot}
+                  pending={confirmation.isPending}
+                  refreshingAfterConflict={notice === "slot_taken" && availability.isFetching}
+                  onDay={selectDate}
+                  onSlot={(item) => {
+                    if (slot && Date.parse(slot.startAt) === Date.parse(item.startAt)) return;
+                    confirmation.reset();
+                    setSlot(item);
+                    setNotice(undefined);
+                  }}
+                  onBack={returnToCatalog}
+                  onContinue={() => setShowContacts(true)}
+                />
+              )}
+            </div>
           )}
         </>
       )}
