@@ -14,7 +14,7 @@ from uuid import uuid4
 
 import pytest
 from conftest import LiveServer
-from playwright.sync_api import Locator, Page, Request, expect, sync_playwright
+from playwright.sync_api import Locator, Page, Request, Route, expect, sync_playwright
 
 
 @pytest.fixture
@@ -641,3 +641,163 @@ def test_month_grid_counts_match_slot_statuses(
                 "lastDate": ["2026-04-05"],
             }
         browser.close()
+
+
+@pytest.fixture
+def december_guest(live_server: LiveServer) -> Iterator[Page]:
+    before_midnight = datetime.fromisoformat("2026-12-07T23:59:00+03:00")
+    live_server.set_now(before_midnight.isoformat())
+    create_meeting_type(live_server, "intro", 30)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        guest = browser.new_page(timezone_id="America/Los_Angeles")
+        guest.clock.install(time=before_midnight)
+        yield guest
+        browser.close()
+
+
+def test_open_calendar_advances_at_each_moscow_midnight(
+    december_guest: Page, frontend_url: str, live_server: LiveServer
+) -> None:
+    guest = december_guest
+    guest.goto(frontend_url + "/booking")
+    guest.get_by_role("button", name="intro", exact=True).click()
+    first = guest.get_by_role("button", name="8 декабря", exact=True)
+    new_last = guest.get_by_role("button", name="22 декабря", exact=True)
+    expect(first).to_be_enabled()
+    expect(guest.get_by_role("button", name="21 декабря", exact=True)).to_be_enabled()
+    expect(new_last).to_be_disabled()
+    first.click()
+    guest.get_by_role("button", name="10:00–10:30").click()
+    guest.get_by_role("button", name="Продолжить").click()
+    guest.get_by_label("Имя").fill("Анна")
+    guest.get_by_label("Email").fill("anna@example.com")
+
+    live_server.set_now("2026-12-08T00:00:01+03:00")
+    guest.clock.fast_forward(61_000)
+    expect(
+        guest.get_by_text("Эта дата уже вне окна записи. Выберите другую дату.")
+    ).to_be_visible()
+    expect(first).to_be_disabled()
+    new_last.click()
+    guest.get_by_role("button", name="10:00–10:30").click()
+    guest.get_by_role("button", name="Продолжить").click()
+    expect(guest.get_by_label("Имя")).to_have_value("Анна")
+    expect(guest.get_by_label("Email")).to_have_value("anna@example.com")
+
+    live_server.set_now("2026-12-09T00:00:01+03:00")
+    with guest.expect_response("**/api/booking-window") as window:
+        guest.clock.fast_forward(86_400_000)
+    assert window.value.json()["firstDate"].startswith("2026-12-10")
+    expect(guest.get_by_role("region", name="Информация")).to_contain_text("22 декабря")
+    expect(guest.get_by_role("region", name="Информация")).to_contain_text(
+        "10:00–10:30"
+    )
+    expect(guest.get_by_label("Имя")).to_have_value("Анна")
+    expect(guest.get_by_label("Email")).to_have_value("anna@example.com")
+
+
+@pytest.mark.parametrize("wake_up", [False, True], ids=["active", "return-from-sleep"])
+def test_midnight_refreshes_selection_from_previously_opened_month(
+    frontend_url: str, live_server: LiveServer, wake_up: bool
+) -> None:
+    before_midnight = datetime.fromisoformat("2026-03-27T23:59:00+03:00")
+    live_server.set_now(before_midnight.isoformat())
+    create_meeting_type(live_server, "intro", 30)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        guest = browser.new_page()
+        guest.clock.install(time=before_midnight)
+        guest.goto(frontend_url + "/booking")
+        guest.get_by_role("button", name="intro", exact=True).click()
+        guest.get_by_role("button", name="Следующий месяц").click()
+        guest.get_by_role("button", name="8 апреля", exact=True).click()
+        slot = guest.get_by_role("button", name="10:00–10:30")
+        slot.click()
+        guest.get_by_role("button", name="Предыдущий месяц").click()
+        expect(slot).to_have_attribute("aria-pressed", "true")
+
+        book_meeting(live_server, "intro", "2026-04-08T10:00:00+03:00")
+        live_server.set_now("2026-03-28T00:00:01+03:00")
+        if wake_up:
+            guest.clock.set_system_time(
+                datetime.fromisoformat("2026-03-28T00:00:01+03:00")
+            )
+            guest.evaluate("window.dispatchEvent(new Event('visibilitychange'))")
+        else:
+            guest.clock.fast_forward(61_000)
+        expect(
+            guest.get_by_role("button", name="28 марта", exact=True)
+        ).to_be_disabled()
+        expect(
+            guest.get_by_text("Это время уже занято. Выберите другой интервал.")
+        ).to_be_visible()
+        expect(slot).to_be_disabled()
+        expect(guest.get_by_role("button", name="Продолжить")).to_be_disabled()
+        browser.close()
+
+
+def test_calendar_recovers_after_a_failed_midnight_window_refresh(
+    december_guest: Page, frontend_url: str, live_server: LiveServer
+) -> None:
+    guest = december_guest
+    choose_slot(guest, frontend_url, "intro", "9 декабря", "10:00–10:30")
+    guest.get_by_label("Имя").fill("Анна")
+    guest.get_by_label("Email").fill("anna@example.com")
+
+    window_url = frontend_url + "/api/booking-window"
+    guest.route(window_url, lambda route: route.fulfill(status=500), times=1)
+    live_server.set_now("2026-12-08T00:00:01+03:00")
+    guest.clock.fast_forward(61_000)
+    expect(guest.get_by_role("alert")).to_be_visible()
+    with guest.expect_response(window_url, timeout=5000) as refreshed:
+        guest.clock.fast_forward(60_000)
+    assert refreshed.value.json()["firstDate"].startswith("2026-12-09")
+    expect(guest.get_by_role("alert")).to_have_count(0)
+    summary = guest.get_by_role("region", name="Информация")
+    expect(summary).to_contain_text("9 декабря")
+    expect(summary).to_contain_text("10:00–10:30")
+    expect(guest.get_by_label("Имя")).to_have_value("Анна")
+    expect(guest.get_by_label("Email")).to_have_value("anna@example.com")
+
+
+def test_guest_recovers_the_accepted_booking_after_midnight(
+    december_guest: Page, frontend_url: str, live_server: LiveServer
+) -> None:
+    guest = december_guest
+    choose_slot(guest, frontend_url, "intro", "8 декабря", "10:00–10:30")
+    guest.get_by_label("Имя").fill("Анна")
+    guest.get_by_label("Email").fill("anna@example.com")
+    meeting_url = frontend_url + "/api/meetings"
+    created = {}
+
+    def lose_confirmation_response(route: Route) -> None:
+        response = route.fetch()
+        assert response.status == 201
+        created.update(response.json())
+        route.abort()
+
+    guest.route(meeting_url, lose_confirmation_response, times=1)
+    with guest.expect_request(meeting_url) as original:
+        guest.get_by_role("button", name="Подтвердить запись").click()
+    retry = guest.get_by_role("button", name="Повторить")
+    expect(retry).to_be_visible()
+    live_server.set_now("2026-12-08T00:00:01+03:00")
+    guest.clock.fast_forward(61_000)
+    summary = guest.get_by_role("region", name="Информация")
+    expect(summary.get_by_text("0", exact=True)).to_be_visible()
+    with guest.expect_response(meeting_url) as retried:
+        retry.click()
+    response = retried.value
+    assert response.status == 200
+    assert response.json() == created
+    key = original.value.header_value("Idempotency-Key")
+    assert key
+    assert response.request.header_value("Idempotency-Key") == key
+    assert response.request.post_data_json == original.value.post_data_json
+    expect(guest.get_by_role("region", name="Запись подтверждена")).to_be_visible()
+
+    status, upcoming = live_server.request("GET", "/api/meetings/upcoming")
+    assert status == 200
+    assert isinstance(upcoming, list)
+    assert [meeting["id"] for meeting in upcoming] == [created["id"]]

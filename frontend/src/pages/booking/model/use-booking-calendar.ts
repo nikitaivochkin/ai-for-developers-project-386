@@ -1,9 +1,28 @@
-import { useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useAvailability, useBookingWindow } from "../api/booking.query";
 import { bookingMonthGrids, emptyGridMessage } from "../lib/calendar";
 
 export function useBookingCalendar(typeId: string, date: string | undefined) {
   const calendar = useBookingWindow(Boolean(typeId));
+  const client = useQueryClient();
+  const { data: windowData, dataUpdatedAt, errorUpdatedAt, refetch: refreshWindow } = calendar;
+  const firstDate = windowData?.firstDate;
+
+  useEffect(() => {
+    if (!typeId || !firstDate) return;
+    const untilMidnight = Date.parse(firstDate) - Date.now();
+    // A failed refresh or an ahead-of-server clock leaves the previous boundary in the past.
+    const timer = window.setTimeout(
+      () => {
+        void refreshWindow();
+        void client.invalidateQueries({ queryKey: ["availability"], type: "active" });
+      },
+      untilMidnight > 0 ? untilMidnight : 60_000,
+    );
+    return () => window.clearTimeout(timer);
+  }, [client, typeId, firstDate, dataUpdatedAt, errorUpdatedAt, refreshWindow]);
+
   const months = calendar.data && bookingMonthGrids(calendar.data);
   const [showNext, setShowNext] = useState(false);
   const isNext = showNext && Boolean(months?.next);

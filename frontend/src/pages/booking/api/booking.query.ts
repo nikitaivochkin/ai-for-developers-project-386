@@ -22,6 +22,6 @@ export function useAvailability(
     enabled: (query) =>
       Boolean(firstDate && lastDate && typeId) && (mode === "visible" || !!query.state.data),
     staleTime: mode === "visible" ? 0 : Infinity,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: "always",
   });
 }
