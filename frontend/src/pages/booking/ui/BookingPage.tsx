@@ -1,12 +1,11 @@
 import { useEffect, useState } from "react";
 import { getProblemMessage, type TimeInterval } from "@/shared/api";
 import { useMeetingTypes } from "@/entities/meeting-type";
-import { useAvailability, useBookingWindow } from "../api/booking.query";
+import { useBookingCalendar } from "../model/use-booking-calendar";
 import { useBookingConfirmation, type BookingConflict } from "../model/use-booking-confirmation";
 import { ConfirmationForm } from "./ConfirmationForm";
 import { formatMeetingTime } from "@/entities/meeting";
 import { SlotSelection } from "./SlotSelection";
-import { initialMonthGrid } from "../lib/calendar";
 
 const choiceClass =
   "rounded-lg border border-slate-300 px-3 py-2 text-sm hover:border-slate-600 aria-pressed:bg-slate-900 aria-pressed:text-white";
@@ -19,10 +18,8 @@ export function BookingPage() {
   const [notice, setNotice] = useState<BookingConflict>();
   const [showContacts, setShowContacts] = useState(false);
   const confirmation = useBookingConfirmation(typeId, slot, handleConflict);
-  const calendar = useBookingWindow(Boolean(typeId));
-  const grid = calendar.data && initialMonthGrid(calendar.data.firstDate);
-  const availability = useAvailability(grid?.firstDate ?? "", grid?.lastDate ?? "", typeId);
-  const day = availability.data?.find((cell) => cell.date === date);
+  const { calendar, grid, availability, day, emptyMessage, previousMonth, nextMonth, resetMonth } =
+    useBookingCalendar(typeId, date);
 
   if (date === undefined && availability.data) {
     setDate(
@@ -70,6 +67,7 @@ export function BookingPage() {
 
   function returnToCatalog() {
     selectType("");
+    resetMonth();
     setDate(undefined);
     setShowContacts(false);
     void catalog.refetch();
@@ -151,6 +149,9 @@ export function BookingPage() {
           {grid && availability.data && selectedType && (
             <SlotSelection
               month={grid.label}
+              emptyMessage={emptyMessage}
+              onPreviousMonth={previousMonth}
+              onNextMonth={nextMonth}
               days={availability.data}
               day={day}
               slot={slot}

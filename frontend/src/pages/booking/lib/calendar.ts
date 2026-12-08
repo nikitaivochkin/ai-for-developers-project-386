@@ -1,4 +1,4 @@
-import type { CalendarDay } from "@/shared/api";
+import type { BookingWindow, CalendarDay } from "@/shared/api";
 
 const moscowDate = new Intl.DateTimeFormat("sv-SE", {
   year: "numeric",
@@ -30,10 +30,8 @@ export function moscowCalendarDate(instant: string) {
   return moscowDate.format(new Date(instant));
 }
 
-// The booking window starts tomorrow. Anchor the first grid to today's Moscow month.
-export function initialMonthGrid(windowStart: string) {
-  const month = new Date(moscowCalendarDate(windowStart));
-  month.setUTCDate(month.getUTCDate() - 1);
+function monthGrid(date: Date) {
+  const month = new Date(date);
   month.setUTCDate(1);
   const monday = new Date(month);
   monday.setUTCDate(1 - ((monday.getUTCDay() + 6) % 7));
@@ -48,4 +46,37 @@ export function initialMonthGrid(windowStart: string) {
 
 export function freeCount(day: CalendarDay) {
   return day.slots.filter((slot) => slot.available).length;
+}
+
+export function bookingMonthGrids(window: BookingWindow) {
+  // Tomorrow starts the window, but the first page shows today's Moscow month.
+  const today = new Date(moscowCalendarDate(window.firstDate));
+  today.setUTCDate(today.getUTCDate() - 1);
+  const current = monthGrid(today);
+  const last = monthGrid(new Date(moscowCalendarDate(window.lastDate)));
+  return { current, next: current.firstDate === last.firstDate ? undefined : last };
+}
+
+export function emptyGridMessage(
+  days: CalendarDay[],
+  otherMonth: CalendarDay[] | undefined,
+  window: BookingWindow,
+) {
+  if (days.some((day) => freeCount(day) > 0)) return;
+
+  const firstDate = moscowCalendarDate(window.firstDate);
+  const lastDate = moscowCalendarDate(window.lastDate);
+  const firstVisible = days[0].date;
+  const lastVisible = days[days.length - 1].date;
+  const outsideGrid = otherMonth?.filter(
+    (day) => day.date < firstVisible || day.date > lastVisible,
+  );
+  const bookedDays = [...days, ...(outsideGrid ?? [])].filter(
+    (day) =>
+      day.inBookingWindow && day.date >= firstDate && day.date <= lastDate && freeCount(day) === 0,
+  );
+  if (bookedDays.length === 14) return "На ближайшие 14 дней свободного времени нет.";
+  return lastDate > lastVisible
+    ? "В этой сетке нет свободного времени. Посмотрите следующий месяц."
+    : "В этой сетке нет свободного времени. Посмотрите предыдущий месяц.";
 }

@@ -5,7 +5,7 @@ import socket
 import subprocess
 import time
 from collections.abc import Iterator
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from uuid import uuid4
@@ -165,37 +165,140 @@ def test_second_guest_recovers_from_cross_type_conflict(
         browser.close()
 
 
+def create_meeting_type(live_server: LiveServer, type_id: str, duration: int) -> None:
+    status, _ = live_server.request(
+        "POST",
+        "/api/meeting-types",
+        {"id": type_id, "name": type_id, "durationMinutes": duration},
+    )
+    assert status == 201
+
+
+def book_meeting(live_server: LiveServer, type_id: str, start: str) -> None:
+    status, _ = live_server.request(
+        "POST",
+        "/api/meetings",
+        {
+            "meetingTypeId": type_id,
+            "startAt": start,
+            "guestName": "Анна",
+            "email": "anna@example.com",
+        },
+        {"Idempotency-Key": str(uuid4())},
+    )
+    assert status == 201
+
+
+def prepare_march_window(live_server: LiveServer, booked_days: int) -> None:
+    live_server.set_now("2026-03-27T09:00:00+03:00")
+    create_meeting_type(live_server, "intro", 30)
+    create_meeting_type(live_server, "all-day", 540)
+    for offset in range(booked_days):
+        day = date(2026, 3, 28) + timedelta(days=offset)
+        book_meeting(live_server, "all-day", f"{day}T09:00:00+03:00")
+
+
+def test_guest_selects_april_dates_from_march(
+    frontend_url: str, live_server: LiveServer
+) -> None:
+    prepare_march_window(live_server, booked_days=5)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        requests: list[dict[str, list[str]]] = []
+
+        def record_request(request: Request) -> None:
+            if "/availability?" in request.url or "/slots?" in request.url:
+                requests.append(parse_qs(urlsplit(request.url).query))
+
+        page.on("request", record_request)
+        page.goto(frontend_url + "/booking")
+        page.get_by_role("button", name="intro", exact=True).click()
+        calendar = page.get_by_role("region", name="Календарь")
+        summary = page.get_by_role("region", name="Информация")
+        april_2 = calendar.get_by_role("button", name="2 апреля", exact=True)
+        slot = page.get_by_role("button", name="10:00–10:30")
+        expect(april_2).to_have_attribute("aria-pressed", "true")
+        calendar.get_by_role("button", name="1 апреля", exact=True).click()
+        expect(slot).to_be_disabled()
+        april_2.click()
+        expect(
+            calendar.get_by_role("heading", name="март", exact=False)
+        ).to_be_visible()
+        expect(slot).to_be_enabled()
+        slot.click()
+        expect(summary).to_contain_text("2 апреля")
+        expect(summary).to_contain_text("10:00–10:30")
+        march = {"firstDate": ["2026-02-23"], "lastDate": ["2026-04-05"]}
+        april = {"firstDate": ["2026-03-30"], "lastDate": ["2026-05-10"]}
+        assert requests == [march]
+
+        calendar.get_by_role("button", name="Следующий месяц").click()
+        expect(
+            calendar.get_by_role("heading", name="апрель", exact=False)
+        ).to_be_visible()
+        expect(april_2).to_have_attribute("aria-pressed", "true")
+        expect(slot).to_have_attribute("aria-pressed", "true")
+        expect(summary).to_contain_text("2 апреля")
+        expect(summary).to_contain_text("10:00–10:30")
+        assert requests == [march, april]
+
+        calendar.get_by_role("button", name="8 апреля", exact=True).click()
+        expect(summary).to_contain_text("8 апреля")
+        expect(slot).to_have_attribute("aria-pressed", "false")
+        expect(page.get_by_role("button", name="Продолжить")).to_be_disabled()
+        assert requests == [march, april]
+
+        slot.click()
+        calendar.get_by_role("button", name="Предыдущий месяц").click()
+        expect(
+            calendar.get_by_role("heading", name="март", exact=False)
+        ).to_be_visible()
+        expect(
+            calendar.get_by_role("button", name="8 апреля", exact=True)
+        ).to_have_count(0)
+        expect(summary).to_contain_text("8 апреля")
+        expect(slot).to_have_attribute("aria-pressed", "true")
+        browser.close()
+
+
+@pytest.mark.parametrize("booked_days", [9, 14])
+def test_empty_march_grid_offers_the_rest_of_the_window(
+    frontend_url: str, live_server: LiveServer, booked_days: int
+) -> None:
+    prepare_march_window(live_server, booked_days)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        page.goto(frontend_url + "/booking")
+        page.get_by_role("button", name="intro", exact=True).click()
+        calendar = page.get_by_role("region", name="Календарь")
+        summary = page.get_by_role("region", name="Информация")
+        expect(summary).to_contain_text("Дата не выбрана")
+        expect(calendar).to_contain_text("Посмотрите следующий месяц")
+        calendar.get_by_role("button", name="Следующий месяц").click()
+        april_6 = calendar.get_by_role("button", name="6 апреля", exact=True)
+        expect(april_6).to_be_enabled()
+        if booked_days == 14:
+            expect(calendar).to_contain_text(
+                "На ближайшие 14 дней свободного времени нет"
+            )
+            april_6.click()
+            expect(page.get_by_role("button", name="09:00–09:30")).to_be_disabled()
+        else:
+            april_6.click()
+            expect(page.get_by_role("button", name="09:00–09:30")).to_be_enabled()
+        browser.close()
+
+
 def test_month_grid_counts_match_slot_statuses(
     frontend_url: str, live_server: LiveServer
 ) -> None:
     live_server.set_now("2026-03-27T09:00:00+03:00")
     for type_id, duration in [("intro", 30), ("consult", 45), ("all-day", 540)]:
-        assert (
-            live_server.request(
-                "POST",
-                "/api/meeting-types",
-                {"id": type_id, "name": type_id, "durationMinutes": duration},
-            )[0]
-            == 201
-        )
-    for type_id, start in [
-        ("intro", "2026-03-28T10:00:00+03:00"),
-        ("all-day", "2026-03-29T09:00:00+03:00"),
-    ]:
-        assert (
-            live_server.request(
-                "POST",
-                "/api/meetings",
-                {
-                    "meetingTypeId": type_id,
-                    "startAt": start,
-                    "guestName": "Анна",
-                    "email": "anna@example.com",
-                },
-                {"Idempotency-Key": str(uuid4())},
-            )[0]
-            == 201
-        )
+        create_meeting_type(live_server, type_id, duration)
+    book_meeting(live_server, "intro", "2026-03-28T10:00:00+03:00")
+    book_meeting(live_server, "all-day", "2026-03-29T09:00:00+03:00")
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()

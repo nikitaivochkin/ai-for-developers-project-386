@@ -12,6 +12,9 @@ function timeLabel(slot: TimeInterval) {
 
 type Props = {
   month: string;
+  emptyMessage?: string;
+  onPreviousMonth?: () => void;
+  onNextMonth?: () => void;
   days: CalendarDay[];
   day?: CalendarDay;
   slot?: TimeInterval;
@@ -26,6 +29,9 @@ type Props = {
 
 export function SlotSelection({
   month,
+  emptyMessage,
+  onPreviousMonth,
+  onNextMonth,
   days,
   day,
   slot,
@@ -62,7 +68,27 @@ export function SlotSelection({
         <h2 id="calendar-title" className={title}>
           Календарь
         </h2>
-        <p>{month}</p>
+        <div className="flex items-center justify-between gap-2">
+          <button
+            type="button"
+            aria-label="Предыдущий месяц"
+            className="rounded-md border px-3 py-1 disabled:opacity-40"
+            disabled={pending || !onPreviousMonth}
+            onClick={onPreviousMonth}
+          >
+            ←
+          </button>
+          <h3 className="font-medium capitalize">{month}</h3>
+          <button
+            type="button"
+            aria-label="Следующий месяц"
+            className="rounded-md border px-3 py-1 disabled:opacity-40"
+            disabled={pending || !onNextMonth}
+            onClick={onNextMonth}
+          >
+            →
+          </button>
+        </div>
         <fieldset aria-label="Дата по Москве" disabled={pending} className="grid grid-cols-7 gap-1">
           {weekdays.map((weekday) => (
             <span key={weekday} className="text-center text-xs font-medium text-slate-600">
@@ -91,6 +117,7 @@ export function SlotSelection({
             );
           })}
         </fieldset>
+        {emptyMessage && <p role="status">{emptyMessage}</p>}
       </section>
       <section className={panel} aria-labelledby="slots-title">
         <h2 id="slots-title" className={title}>

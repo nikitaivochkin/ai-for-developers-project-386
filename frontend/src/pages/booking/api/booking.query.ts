@@ -9,12 +9,17 @@ export function useBookingWindow(enabled: boolean) {
   });
 }
 
-export function useAvailability(firstDate: string, lastDate: string, typeId: string) {
+export function useAvailability(
+  firstDate: string,
+  lastDate: string,
+  typeId: string,
+  enabled = true,
+) {
   return useApiQuery({
     queryKey: availabilityKey(firstDate, lastDate, typeId),
     request: (signal) =>
       calendarApi.listCalendarDays({ firstDate, lastDate, id: typeId }, { signal }),
-    enabled: Boolean(firstDate && lastDate && typeId),
+    enabled: enabled && Boolean(firstDate && lastDate && typeId),
     staleTime: 0,
     refetchOnWindowFocus: true,
   });
