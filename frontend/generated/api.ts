@@ -46,6 +46,19 @@ export interface BookingWindow {
     'firstDate': string;
     'lastDate': string;
 }
+/**
+ * За пределами окна slots пуст. Внутри окна перечислены все старты в рабочие часы.
+ */
+export interface CalendarDay {
+    'date': string;
+    'inBookingWindow': boolean;
+    'slots': Array<CalendarSlot>;
+}
+export interface CalendarSlot {
+    'startAt': string;
+    'endAt': string;
+    'available': boolean;
+}
 export interface ConfirmMeeting409Response {
     'type': ConfirmMeeting409ResponseTypeEnum;
     /**
@@ -644,6 +657,57 @@ export const DefaultApiAxiosParamCreator = function (configuration?: Configurati
             };
         },
         /**
+         * Каждая московская дата включительного диапазона (1–42 дня) по порядку. Доступность каждого старта учитывает встречи всех типов.
+         * @param {string} id 
+         * @param {string} firstDate 
+         * @param {string} lastDate 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listCalendarDays: async (id: string, firstDate: string, lastDate: string, options: RawAxiosRequestConfig = {}): Promise<RequestArgs> => {
+            // verify required parameter 'id' is not null or undefined
+            assertParamExists('listCalendarDays', 'id', id)
+            // verify required parameter 'firstDate' is not null or undefined
+            assertParamExists('listCalendarDays', 'firstDate', firstDate)
+            // verify required parameter 'lastDate' is not null or undefined
+            assertParamExists('listCalendarDays', 'lastDate', lastDate)
+            const localVarPath = `/api/meeting-types/{id}/availability`
+                .replace(`{${"id"}}`, encodeURIComponent(String(id)));
+            // use dummy base URL string because the URL constructor only accepts absolute URLs.
+            const localVarUrlObj = new URL(localVarPath, DUMMY_BASE_URL);
+            let baseOptions;
+            if (configuration) {
+                baseOptions = configuration.baseOptions;
+            }
+
+            const localVarRequestOptions = { method: 'GET', ...baseOptions, ...options};
+            const localVarHeaderParameter = {} as any;
+            const localVarQueryParameter = {} as any;
+
+            if (firstDate !== undefined) {
+                localVarQueryParameter['firstDate'] = (firstDate as any instanceof Date) ?
+                    (firstDate as any).toISOString().substring(0,10) :
+                    firstDate;
+            }
+
+            if (lastDate !== undefined) {
+                localVarQueryParameter['lastDate'] = (lastDate as any instanceof Date) ?
+                    (lastDate as any).toISOString().substring(0,10) :
+                    lastDate;
+            }
+
+
+    
+            setSearchParams(localVarUrlObj, localVarQueryParameter);
+            let headersFromBaseOptions = baseOptions && baseOptions.headers ? baseOptions.headers : {};
+            localVarRequestOptions.headers = {...localVarHeaderParameter, ...headersFromBaseOptions, ...options.headers};
+
+            return {
+                url: toPathString(localVarUrlObj),
+                options: localVarRequestOptions,
+            };
+        },
+        /**
          * Интервалы выбранного типа по возрастанию начала. Весь интервал входит в 09:00–18:00 по Москве и свободен для владельца. Возможные старты идут от 09:00 с шагом 15 минут.
          * @param {string} id 
          * @param {string} date 
@@ -800,6 +864,20 @@ export const DefaultApiFp = function(configuration?: Configuration) {
             return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
         },
         /**
+         * Каждая московская дата включительного диапазона (1–42 дня) по порядку. Доступность каждого старта учитывает встречи всех типов.
+         * @param {string} id 
+         * @param {string} firstDate 
+         * @param {string} lastDate 
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        async listCalendarDays(id: string, firstDate: string, lastDate: string, options?: RawAxiosRequestConfig): Promise<(axios?: AxiosInstance, basePath?: string) => AxiosPromise<Array<CalendarDay>>> {
+            const localVarAxiosArgs = await localVarAxiosParamCreator.listCalendarDays(id, firstDate, lastDate, options);
+            const localVarOperationServerIndex = configuration?.serverIndex ?? 0;
+            const localVarOperationServerBasePath = operationServerMap['DefaultApi.listCalendarDays']?.[localVarOperationServerIndex]?.url;
+            return (axios, basePath) => createRequestFunction(localVarAxiosArgs, globalAxios, BASE_PATH, configuration)(axios, localVarOperationServerBasePath || basePath);
+        },
+        /**
          * Интервалы выбранного типа по возрастанию начала. Весь интервал входит в 09:00–18:00 по Москве и свободен для владельца. Возможные старты идут от 09:00 с шагом 15 минут.
          * @param {string} id 
          * @param {string} date 
@@ -878,6 +956,15 @@ export const DefaultApiFactory = function (configuration?: Configuration, basePa
             return localVarFp.health(options).then((request) => request(axios, basePath));
         },
         /**
+         * Каждая московская дата включительного диапазона (1–42 дня) по порядку. Доступность каждого старта учитывает встречи всех типов.
+         * @param {DefaultApiListCalendarDaysRequest} requestParameters Request parameters.
+         * @param {*} [options] Override http request option.
+         * @throws {RequiredError}
+         */
+        listCalendarDays(requestParameters: DefaultApiListCalendarDaysRequest, options?: RawAxiosRequestConfig): AxiosPromise<Array<CalendarDay>> {
+            return localVarFp.listCalendarDays(requestParameters.id, requestParameters.firstDate, requestParameters.lastDate, options).then((request) => request(axios, basePath));
+        },
+        /**
          * Интервалы выбранного типа по возрастанию начала. Весь интервал входит в 09:00–18:00 по Москве и свободен для владельца. Возможные старты идут от 09:00 с шагом 15 минут.
          * @param {DefaultApiListFreeIntervalsRequest} requestParameters Request parameters.
          * @param {*} [options] Override http request option.
@@ -919,6 +1006,17 @@ export interface DefaultApiConfirmMeetingRequest {
  */
 export interface DefaultApiCreateMeetingTypeRequest {
     readonly meetingTypeInput: MeetingTypeInput
+}
+
+/**
+ * Request parameters for listCalendarDays operation in DefaultApi.
+ */
+export interface DefaultApiListCalendarDaysRequest {
+    readonly id: string
+
+    readonly firstDate: string
+
+    readonly lastDate: string
 }
 
 /**
@@ -970,6 +1068,16 @@ export class DefaultApi extends BaseAPI {
      */
     public health(options?: RawAxiosRequestConfig) {
         return DefaultApiFp(this.configuration).health(options).then((request) => request(this.axios, this.basePath));
+    }
+
+    /**
+     * Каждая московская дата включительного диапазона (1–42 дня) по порядку. Доступность каждого старта учитывает встречи всех типов.
+     * @param {DefaultApiListCalendarDaysRequest} requestParameters Request parameters.
+     * @param {*} [options] Override http request option.
+     * @throws {RequiredError}
+     */
+    public listCalendarDays(requestParameters: DefaultApiListCalendarDaysRequest, options?: RawAxiosRequestConfig) {
+        return DefaultApiFp(this.configuration).listCalendarDays(requestParameters.id, requestParameters.firstDate, requestParameters.lastDate, options).then((request) => request(this.axios, this.basePath));
     }
 
     /**

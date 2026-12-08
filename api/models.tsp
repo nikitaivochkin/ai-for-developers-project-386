@@ -49,6 +49,18 @@ model TimeInterval {
   endAt: offsetDateTime;
 }
 
+model CalendarSlot {
+  ...TimeInterval;
+  available: boolean;
+}
+
+/** За пределами окна slots пуст. Внутри окна перечислены все старты в рабочие часы. */
+model CalendarDay {
+  date: plainDate;
+  inBookingWindow: boolean;
+  slots: CalendarSlot[];
+}
+
 model GuestContacts {
   guestName: NonBlankText;
   email: EmailAddress;

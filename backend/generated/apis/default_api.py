@@ -9,6 +9,7 @@ from pydantic import StrictStr
 from typing import List
 from uuid import UUID
 from generated.models.booking_window import BookingWindow
+from generated.models.calendar_day import CalendarDay
 from generated.models.confirm_meeting409_response import ConfirmMeeting409Response
 from generated.models.confirm_meeting_input import ConfirmMeetingInput
 from generated.models.date_outside_window import DateOutsideWindow
@@ -86,6 +87,26 @@ def create_meeting_type(
 ) -> MeetingType:
     """Создание типа не занимает время. Повтор идентификатора сохраняет исходный тип."""
     return handlers.create_meeting_type(meeting_type_input, response=response)
+
+
+@router.get(
+    "/api/meeting-types/{id}/availability",
+    response_model_exclude_none=True,
+    responses={
+        200: {"description": "The request has succeeded.", "model": List[CalendarDay]},
+        404: {"description": "The server cannot find the requested resource.", "model": TypeNotFound},
+        422: {"description": "Client error", "model": ValidationProblem},
+        500: {"description": "Server error", "model": InternalError},
+    },
+)
+def list_calendar_days(
+    *,
+    id: Annotated[StrictStr, Path(description="")],
+    first_date: Annotated[FullDate, Query(description="", alias="firstDate")],
+    last_date: Annotated[FullDate, Query(description="", alias="lastDate")],
+) -> List[CalendarDay]:
+    """Каждая московская дата включительного диапазона (1–42 дня) по порядку. Доступность каждого старта учитывает встречи всех типов."""
+    return handlers.list_calendar_days(id, first_date, last_date)
 
 
 @router.get(

@@ -6,6 +6,7 @@ from fastapi import Response
 import meeting_types
 from generated.apis.default_api_base import BaseDefaultApi
 from generated.models.booking_window import BookingWindow
+from generated.models.calendar_day import CalendarDay
 from generated.models.confirm_meeting_input import ConfirmMeetingInput
 from generated.models.health200_response import Health200Response
 from generated.models.meeting import Meeting
@@ -25,6 +26,11 @@ class CalendarApi(BaseDefaultApi):
 
     def list_free_intervals(self, id: str, var_date: date) -> list[TimeInterval]:
         return availability.list_free_intervals(id, var_date)
+
+    def list_calendar_days(
+        self, id: str, first_date: date, last_date: date
+    ) -> list[CalendarDay]:
+        return availability.list_calendar_days(id, first_date, last_date)
 
     def health(self) -> Health200Response:
         return Health200Response(status="ok")

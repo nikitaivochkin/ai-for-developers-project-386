@@ -5,6 +5,7 @@ from pydantic import StrictStr
 from typing import List
 from uuid import UUID
 from generated.models.booking_window import BookingWindow
+from generated.models.calendar_day import CalendarDay
 from generated.models.confirm_meeting409_response import ConfirmMeeting409Response
 from generated.models.confirm_meeting_input import ConfirmMeetingInput
 from generated.models.date_outside_window import DateOutsideWindow
@@ -42,6 +43,14 @@ class BaseDefaultApi:
         meeting_type_input: MeetingTypeInput,
         response: Response,
     ) -> MeetingType:
+        raise HTTPException(status_code=501)
+
+    def list_calendar_days(
+        self,
+        id: StrictStr,
+        first_date: date,
+        last_date: date,
+    ) -> List[CalendarDay]:
         raise HTTPException(status_code=501)
 
     def list_free_intervals(

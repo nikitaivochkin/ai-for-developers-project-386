@@ -4,9 +4,11 @@ from zoneinfo import ZoneInfo
 
 from database import connect
 from generated.models.booking_window import BookingWindow
+from generated.models.calendar_day import CalendarDay
+from generated.models.calendar_slot import CalendarSlot
 from generated.models.time_interval import TimeInterval
 from meeting_types import get_meeting_type
-from problems import ApiProblem
+from problems import ApiProblem, field_error
 from schedule import clock
 
 MOSCOW = ZoneInfo("Europe/Moscow")
@@ -55,21 +57,71 @@ def occupied_intervals(
     ).fetchall()
 
 
-def list_free_intervals(type_id: str, day: date) -> list[TimeInterval]:
+def day_slots(
+    day: date, duration: int, occupied: list[sqlite3.Row]
+) -> list[CalendarSlot]:
+    slots = []
     start = datetime.combine(day, OPENING, MOSCOW)
-    closing = datetime.combine(day, CLOSING, MOSCOW)
+    while interval := candidate_interval(start, duration):
+        begin = start.timestamp()
+        end = interval.end_at.timestamp()
+        available = all(
+            row["end_utc"] <= begin or row["start_utc"] >= end for row in occupied
+        )
+        slots.append(
+            CalendarSlot(startAt=start, endAt=interval.end_at, available=available)
+        )
+        start += timedelta(minutes=STEP_MINUTES)
+    return slots
+
+
+def list_calendar_days(type_id: str, first: date, last: date) -> list[CalendarDay]:
+    length = (last - first).days + 1
+    if not 1 <= length <= 42:
+        error = field_error(
+            ("query", "lastDate"), "invalid_value", "Select a range of 1 to 42 days."
+        )
+        raise ApiProblem("validation_failed", errors=[error])
+
+    window = booking_window(clock.now())
     with connect() as connection:
         meeting_type = get_meeting_type(connection, type_id)
         if meeting_type is None:
             raise ApiProblem("meeting_type_not_found")
-        require_bookable_date(day, clock.now())
-        occupied = occupied_intervals(connection, start, closing)
+        window_first = max(first, window.first_date.date())
+        window_last = min(last, window.last_date.date())
+        occupied = (
+            occupied_intervals(
+                connection,
+                datetime.combine(window_first, OPENING, MOSCOW),
+                datetime.combine(window_last, CLOSING, MOSCOW),
+            )
+            if window_first <= window_last
+            else []
+        )
 
-    slots = []
-    while interval := candidate_interval(start, meeting_type.duration_minutes):
-        end = interval.end_at.timestamp()
-        begin = start.timestamp()
-        if all(row["end_utc"] <= begin or row["start_utc"] >= end for row in occupied):
-            slots.append(interval)
-        start += timedelta(minutes=STEP_MINUTES)
-    return slots
+    days = []
+    for offset in range(length):
+        day = first + timedelta(days=offset)
+        in_window = window_first <= day <= window_last
+        days.append(
+            CalendarDay(
+                date=day,
+                inBookingWindow=in_window,
+                slots=day_slots(day, meeting_type.duration_minutes, occupied)
+                if in_window
+                else [],
+            )
+        )
+    return days
+
+
+def list_free_intervals(type_id: str, day: date) -> list[TimeInterval]:
+    [availability] = list_calendar_days(type_id, day, day)
+    if not availability.in_booking_window:
+        raise ApiProblem("date_outside_booking_window")
+    return [
+        TimeInterval(startAt=slot.start_at, endAt=slot.end_at)
+        for slot in availability.slots
+        if slot.available
+    ]

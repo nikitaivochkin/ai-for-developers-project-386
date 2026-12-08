@@ -190,6 +190,87 @@
         }
       }
     },
+    "/api/meeting-types/{id}/availability": {
+      "get": {
+        "operationId": "listCalendarDays",
+        "description": "Каждая московская дата включительного диапазона (1–42 дня) по порядку.\nДоступность каждого старта учитывает встречи всех типов.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "firstDate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "explode": false
+          },
+          {
+            "name": "lastDate",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            },
+            "explode": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The request has succeeded.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CalendarDay"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "The server cannot find the requested resource.",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeNotFound"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Client error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationProblem"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Server error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InternalError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/meeting-types/{id}/slots": {
       "get": {
         "operationId": "listFreeIntervals",
@@ -566,6 +647,51 @@
           }
         },
         "description": "Включительные границы — полночь первой и последней дат в Europe/Moscow."
+      },
+      "CalendarDay": {
+        "type": "object",
+        "required": [
+          "date",
+          "inBookingWindow",
+          "slots"
+        ],
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "inBookingWindow": {
+            "type": "boolean"
+          },
+          "slots": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarSlot"
+            }
+          }
+        },
+        "description": "За пределами окна slots пуст. Внутри окна перечислены все старты в рабочие часы."
+      },
+      "CalendarSlot": {
+        "type": "object",
+        "required": [
+          "startAt",
+          "endAt",
+          "available"
+        ],
+        "properties": {
+          "startAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "available": {
+            "type": "boolean"
+          }
+        }
       },
       "ConfirmMeetingInput": {
         "type": "object",

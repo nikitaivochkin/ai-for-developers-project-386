@@ -3,6 +3,7 @@ export { calendarApi } from "./calendar-api";
 export { getFieldMessage, getProblemMessage } from "./problem-messages";
 export type {
   BookingWindow,
+  CalendarDay,
   DefaultApiConfirmMeetingRequest,
   MeetingType,
   MeetingTypeInput,

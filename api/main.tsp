@@ -91,6 +91,16 @@ op listFreeIntervals(@path id: string, @query date: plainDate):
   | InvalidRequest
   | UnexpectedFailure;
 
+/** Каждая московская дата включительного диапазона (1–42 дня) по порядку.
+ * Доступность каждого старта учитывает встречи всех типов. */
+@get
+@route("/meeting-types/{id}/availability")
+op listCalendarDays(@path id: string, @query firstDate: plainDate, @query lastDate: plainDate):
+  | CalendarDay[]
+  | UnknownType
+  | InvalidRequest
+  | UnexpectedFailure;
+
 /** Первый запрос атомарно сохраняет встречу и ключ. Повтор с теми же данными возвращает
  * исходный ответ до проверки текущего окна и занятости. Истечение ожидания записи — 503. */
 @post

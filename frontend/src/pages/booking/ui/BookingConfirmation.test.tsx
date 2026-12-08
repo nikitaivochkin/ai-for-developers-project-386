@@ -1,14 +1,15 @@
 import { QueryClient } from "@tanstack/react-query";
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { expect, it } from "vitest";
 import { renderPage } from "../../../../tests/render";
+import { decemberGrid } from "../../../../tests/calendar";
 import { server } from "../../../../tests/server";
 import { BookingPage } from "./BookingPage";
 
-const morning = { startAt: "2026-12-08T07:00:00Z", endAt: "2026-12-08T07:30:00Z" };
-const later = { startAt: "2026-12-08T08:00:00Z", endAt: "2026-12-08T08:30:00Z" };
+const morning = { available: true, startAt: "2026-12-08T07:00:00Z", endAt: "2026-12-08T07:30:00Z" };
+const later = { available: true, startAt: "2026-12-08T08:00:00Z", endAt: "2026-12-08T08:30:00Z" };
 const meeting = {
   ...morning,
   id: "meeting-1",
@@ -32,13 +33,16 @@ async function chooseMeeting(client?: QueryClient) {
         lastDate: "2026-12-21T00:00:00+03:00",
       }),
     ),
-    http.get("*/api/meeting-types/:id/slots", () => HttpResponse.json([morning, later])),
+    http.get("*/api/meeting-types/:id/availability", () =>
+      HttpResponse.json(decemberGrid({ "2026-12-08": [morning, later] })),
+    ),
   );
   renderPage(<BookingPage />, client);
   const user = userEvent.setup();
   await user.click(await screen.findByRole("button", { name: "Знакомство" }));
   await user.click(await screen.findByRole("button", { name: "8 декабря" }));
   await user.click(await screen.findByRole("button", { name: "10:00–10:30" }));
+  await user.click(screen.getByRole("button", { name: "Продолжить" }));
   return user;
 }
 
@@ -104,7 +108,11 @@ it.each([0, 500, 502, 503, 504])(
     await enterContacts(user);
     await user.click(screen.getByRole("button", { name: "Подтвердить запись" }));
     const retry = await screen.findByRole("button", { name: "Повторить" });
-    server.use(http.get("*/api/meeting-types/intro/slots", () => HttpResponse.json([])));
+    server.use(
+      http.get("*/api/meeting-types/intro/availability", () =>
+        HttpResponse.json(decemberGrid({ "2026-12-08": [{ ...morning, available: false }] })),
+      ),
+    );
     window.dispatchEvent(new Event("visibilitychange"));
     await screen.findByText("Свободных интервалов нет. Выберите другой день.");
     expect(screen.getByDisplayValue(guestName)).toBeTruthy();
@@ -113,17 +121,17 @@ it.each([0, 500, 502, 503, 504])(
     await user.click(retry);
     await screen.findByRole("region", { name: "Запись подтверждена" });
     expect(attempts).toEqual([attempts[0], attempts[0]]);
-    expect(client.getQueryState(["availability", "2026-12-08", "review"])?.isInvalidated).toBe(
-      true,
-    );
+    expect(
+      client.getQueryState(["availability", "2026-11-30", "2027-01-10", "review"])?.isInvalidated,
+    ).toBe(true);
     expect(client.getQueryState(["meetings", "upcoming"])?.isInvalidated).toBe(true);
   },
 );
 
 function primeCalendarCache() {
   const client = new QueryClient();
-  client.setQueryData(["availability", "2026-12-08", "review"], [morning]);
-  client.setQueryData(["availability", "2026-12-09", "review"], [later]);
+  client.setQueryData(["availability", "2026-11-30", "2027-01-10", "review"], [morning]);
+  client.setQueryData(["availability", "2026-12-28", "2027-02-07", "review"], [later]);
   client.setQueryData(["meetings", "upcoming"], []);
   return client;
 }
@@ -141,17 +149,25 @@ it("refreshes the selected type on conflict, invalidates other types for the day
   );
   const user = await chooseMeeting(client);
   await enterContacts(user);
-  server.use(http.get("*/api/meeting-types/intro/slots", () => HttpResponse.json([later])));
+  server.use(
+    http.get("*/api/meeting-types/intro/availability", () =>
+      HttpResponse.json(decemberGrid({ "2026-12-08": [{ ...morning, available: false }, later] })),
+    ),
+  );
   await user.click(screen.getByRole("button", { name: "Подтвердить запись" }));
   await screen.findByText("Это время уже занято. Выберите другой интервал.");
   expect(screen.getByRole("button", { name: "8 декабря", pressed: true })).toBeTruthy();
   await screen.findByRole("button", { name: "11:00–11:30" });
   await user.click(screen.getByRole("button", { name: "11:00–11:30" }));
-  expect(screen.queryByRole("button", { name: "10:00–10:30" })).toBeNull();
+  expect(screen.getByRole("button", { name: "10:00–10:30" }).hasAttribute("disabled")).toBe(true);
   expect(screen.getByDisplayValue(guestName)).toBeTruthy();
   expect(screen.getByDisplayValue(email)).toBeTruthy();
-  expect(client.getQueryState(["availability", "2026-12-08", "review"])?.isInvalidated).toBe(true);
-  expect(client.getQueryState(["availability", "2026-12-09", "review"])?.isInvalidated).toBe(false);
+  expect(
+    client.getQueryState(["availability", "2026-11-30", "2027-01-10", "review"])?.isInvalidated,
+  ).toBe(true);
+  expect(
+    client.getQueryState(["availability", "2026-12-28", "2027-02-07", "review"])?.isInvalidated,
+  ).toBe(false);
   expect(client.getQueryState(["meetings", "upcoming"])?.isInvalidated).toBe(false);
   await user.click(screen.getByRole("button", { name: "Подтвердить запись" }));
   await screen.findByRole("region", { name: "Запись подтверждена" });
@@ -197,6 +213,9 @@ it("refreshes an expired date after submission and keeps contacts ready for anot
   const user = await chooseMeeting();
   await enterContacts(user);
   server.use(
+    http.get("*/api/meeting-types/intro/availability", () =>
+      HttpResponse.json(decemberGrid({}, 9)),
+    ),
     http.get("*/api/booking-window", () =>
       HttpResponse.json({
         firstDate: "2026-12-09T00:00:00+03:00",
@@ -205,9 +224,11 @@ it("refreshes an expired date after submission and keeps contacts ready for anot
     ),
   );
   await user.click(screen.getByRole("button", { name: "Подтвердить запись" }));
-  await screen.findByRole("button", { name: "22 декабря" });
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "22 декабря" }).hasAttribute("disabled")).toBe(false),
+  );
   screen.getByText("Выберите другую дату.");
-  expect(screen.queryByRole("button", { name: "8 декабря" })).toBeNull();
+  expect(screen.getByRole("button", { name: "8 декабря" }).hasAttribute("disabled")).toBe(true);
   expect(screen.getByDisplayValue(guestName)).toBeTruthy();
   expect(screen.getByDisplayValue(email)).toBeTruthy();
   expect(screen.getByRole("button", { name: "Подтвердить запись" }).hasAttribute("disabled")).toBe(
@@ -249,16 +270,19 @@ it.each(["Имя", "Email", "время", "тип"])(
       await user.type(input, "x{Backspace}");
     } else {
       if (choice === "тип") {
+        await user.click(screen.getByRole("button", { name: "Назад" }));
         await user.click(screen.getByRole("button", { name: "Обзор" }));
-        screen.getByRole("button", { name: "8 декабря", pressed: true });
-        expect(
-          screen.getByRole("button", { name: "Подтвердить запись" }).hasAttribute("disabled"),
-        ).toBe(true);
+        await screen.findByRole("button", { name: "8 декабря", pressed: true });
+        expect(screen.getByRole("button", { name: "Продолжить" }).hasAttribute("disabled")).toBe(
+          true,
+        );
+        await user.click(screen.getByRole("button", { name: "Назад" }));
         await user.click(screen.getByRole("button", { name: "Знакомство" }));
       } else {
         await user.click(screen.getByRole("button", { name: "11:00–11:30" }));
       }
       await user.click(await screen.findByRole("button", { name: "10:00–10:30" }));
+      if (choice === "тип") await user.click(screen.getByRole("button", { name: "Продолжить" }));
     }
     await user.click(screen.getByRole("button", { name: "Подтвердить запись" }));
     await screen.findByRole("region", { name: "Запись подтверждена" });
