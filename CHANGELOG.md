@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/nikitaivochkin/ai-for-developers-project-386/compare/v0.2.0...v0.2.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **checks:** сверять генерацию API с коммитом ([#32](https://github.com/nikitaivochkin/ai-for-developers-project-386/issues/32)) ([db0e8cc](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/db0e8cc9952d241ae43e7a58c9148f745faa7641))
+
 ## [0.2.0](https://github.com/nikitaivochkin/ai-for-developers-project-386/compare/v0.1.0...v0.2.0) (2026-12-07)
 
 
