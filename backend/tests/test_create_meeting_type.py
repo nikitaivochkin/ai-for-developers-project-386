@@ -11,7 +11,7 @@ def test_owner_creates_meeting_type_visible_in_catalog(live_server: LiveServer) 
         {
             "id": "call-20",
             "name": "  Звонок ",
-            "description": " Обсудим задачу  ",
+            "description": " \ufeff\u0085Обсудим задачу\u0085\ufeff  ",
             "durationMinutes": 20,
         },
     )
@@ -33,6 +33,8 @@ def test_owner_creates_meeting_type_visible_in_catalog(live_server: LiveServer) 
         ({}, "required"),
         ({"description": ""}, "invalid_value"),
         ({"description": "   "}, "invalid_value"),
+        ({"description": "\ufeff"}, "invalid_value"),
+        ({"description": "\u0085"}, "invalid_value"),
     ],
 )
 def test_creation_requires_nonblank_description(

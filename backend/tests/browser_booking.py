@@ -192,14 +192,21 @@ def test_owner_sees_the_guests_confirmed_booking(
         browser.close()
 
 
+@pytest.mark.parametrize("stored_description", [None, "", "\ufeff"])
 def test_guest_books_preexisting_type_without_description(
-    frontend_url: str, live_server: LiveServer
+    frontend_url: str, live_server: LiveServer, stored_description: str | None
 ) -> None:
     with sqlite3.connect(live_server.database) as connection:
         connection.execute(
-            """INSERT INTO meeting_types (id, name, duration_minutes)
-               VALUES ('intro', 'Знакомство', 30)"""
+            """INSERT INTO meeting_types (id, name, description, duration_minutes)
+               VALUES ('intro', 'Знакомство', ?, 30)""",
+            (stored_description,),
         )
+
+    assert live_server.request("GET", "/api/meeting-types") == (
+        200,
+        [{"id": "intro", "name": "Знакомство", "durationMinutes": 30}],
+    )
 
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
@@ -654,6 +661,29 @@ def december_guest(live_server: LiveServer) -> Iterator[Page]:
         guest.clock.install(time=before_midnight)
         yield guest
         browser.close()
+
+
+def test_calendar_does_not_repeatedly_refresh_when_device_clock_is_months_behind(
+    december_guest: Page, frontend_url: str
+) -> None:
+    guest = december_guest
+    guest.clock.set_system_time(datetime.fromisoformat("2026-10-01T12:00:00+03:00"))
+    requests: list[str] = []
+
+    def record_request(request: Request) -> None:
+        path = urlsplit(request.url).path
+        if path.endswith(("/booking-window", "/availability")):
+            requests.append(path)
+
+    guest.on("request", record_request)
+    guest.goto(frontend_url + "/booking")
+    guest.get_by_role("button", name="intro", exact=True).click()
+    slot = guest.get_by_role("button", name="10:00–10:30")
+    expect(slot).to_be_enabled()
+    guest.clock.fast_forward(5_000)
+    slot.click()
+    expect(slot).to_have_attribute("aria-pressed", "true")
+    assert requests == ["/api/booking-window", "/api/meeting-types/intro/availability"]
 
 
 def test_open_calendar_advances_at_each_moscow_midnight(

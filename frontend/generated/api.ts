@@ -270,7 +270,7 @@ export interface MeetingType {
      */
     'name': string;
     /**
-     * После удаления пробелов по краям остаётся хотя бы один непробельный символ.
+     * Для описания пробельными считаются Unicode White_Space и U+FEFF.
      */
     'description'?: string;
     'durationMinutes': number;

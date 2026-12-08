@@ -34,8 +34,18 @@ it("creates a type with a description and shows the refreshed catalog to both ow
     }),
   );
   const owner = await openForm();
-  await owner.type(screen.getByLabelText("Описание"), meetingType.description);
-  await owner.click(screen.getByRole("button", { name: "Создать тип встречи" }));
+  const description = screen.getByLabelText("Описание");
+  const submit = screen.getByRole("button", { name: "Создать тип встречи" });
+  for (const blank of ["\u0085", "\uFEFF"]) {
+    await owner.clear(description);
+    await owner.type(description, blank);
+    await owner.click(submit);
+    await screen.findByRole("textbox", { name: "Описание", description: "Введите описание." });
+    expect(posted).toBeUndefined();
+  }
+  await owner.clear(description);
+  await owner.type(description, `\u0085\uFEFF${meetingType.description}\uFEFF\u0085`);
+  await owner.click(submit);
   const catalog = await screen.findByRole("list", { name: "Каталог типов встреч" });
   within(catalog).getByText(meetingType.name);
   within(catalog).getByText("20 мин");

@@ -1,7 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
+import { availabilityPrefix } from "../api/booking.keys";
 import { useAvailability, useBookingWindow } from "../api/booking.query";
 import { bookingMonthGrids, emptyGridMessage } from "../lib/calendar";
+
+// Browsers store timeout delays as signed 32-bit integers.
+const maxTimeoutMs = 2 ** 31 - 1;
 
 export function useBookingCalendar(typeId: string, date: string | undefined) {
   const calendar = useBookingWindow(Boolean(typeId));
@@ -16,9 +20,9 @@ export function useBookingCalendar(typeId: string, date: string | undefined) {
     const timer = window.setTimeout(
       () => {
         void refreshWindow();
-        void client.invalidateQueries({ queryKey: ["availability"], type: "active" });
+        void client.invalidateQueries({ queryKey: availabilityPrefix(), type: "active" });
       },
-      untilMidnight > 0 ? untilMidnight : 60_000,
+      untilMidnight > 0 ? Math.min(untilMidnight, maxTimeoutMs) : 60_000,
     );
     return () => window.clearTimeout(timer);
   }, [client, typeId, firstDate, dataUpdatedAt, errorUpdatedAt, refreshWindow]);

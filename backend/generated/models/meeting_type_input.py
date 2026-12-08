@@ -55,8 +55,8 @@ class MeetingTypeInput(BaseModel):
     @field_validator('description')
     def description_validate_regular_expression(cls, value):
         """Validates the regular expression"""
-        if not re.match(r"\S", value):
-            raise ValueError(r"must validate the regular expression /\S/")
+        if not re.match(r"^[\s\S]*[^\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]", value):
+            raise ValueError(r"must validate the regular expression /^[\s\S]*[^\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]/")
         return value
 
     model_config = {

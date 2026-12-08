@@ -11,6 +11,7 @@ from generated.models.confirm_meeting_input import (
 from generated.models.meeting_type_input import (
     MeetingTypeInput as GeneratedMeetingTypeInput,
 )
+from meeting_types import trim_meeting_description
 
 __all__ = ["ConfirmMeetingInput", "MeetingTypeInput"]
 
@@ -28,10 +29,15 @@ class MeetingTypeInput(GeneratedMeetingTypeInput):
             )
         return value
 
-    @field_validator("name", "description", mode="before")
+    @field_validator("name", mode="before")
     @classmethod
-    def trim_text(cls, value: object) -> object:
+    def trim_name(cls, value: object) -> object:
         return value.strip() if isinstance(value, str) else value
+
+    @field_validator("description", mode="before")
+    @classmethod
+    def trim_description(cls, value: object) -> object:
+        return trim_meeting_description(value) if isinstance(value, str) else value
 
 
 class ConfirmMeetingInput(GeneratedConfirmMeetingInput):

@@ -34,7 +34,7 @@ class MeetingType(BaseModel):
     """ # noqa: E501
     id: Annotated[str, Field(min_length=1, strict=True, max_length=64)]
     name: Annotated[str, Field(strict=True)] = Field(description="После удаления пробелов по краям остаётся хотя бы один непробельный символ.")
-    description: Optional[Annotated[str, Field(strict=True)]] = Field(default=None, description="После удаления пробелов по краям остаётся хотя бы один непробельный символ.")
+    description: Optional[Annotated[str, Field(strict=True)]] = Field(default=None, description="Для описания пробельными считаются Unicode White_Space и U+FEFF.")
     duration_minutes: Annotated[int, Field(le=540, strict=True, ge=1)] = Field(alias="durationMinutes")
     __properties: ClassVar[List[str]] = ["id", "name", "description", "durationMinutes"]
 
@@ -58,8 +58,8 @@ class MeetingType(BaseModel):
         if value is None:
             return value
 
-        if not re.match(r"\S", value):
-            raise ValueError(r"must validate the regular expression /\S/")
+        if not re.match(r"^[\s\S]*[^\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]", value):
+            raise ValueError(r"must validate the regular expression /^[\s\S]*[^\u0009-\u000d\u0020\u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]/")
         return value
 
     model_config = {

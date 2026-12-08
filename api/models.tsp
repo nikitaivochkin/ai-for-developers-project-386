@@ -9,6 +9,10 @@ scalar MeetingTypeId extends string;
 @pattern("\\S")
 scalar NonBlankText extends string;
 
+/** Для описания пробельными считаются Unicode White_Space и U+FEFF. */
+@pattern("^[\\s\\S]*[^\\u0009-\\u000d\\u0020\\u0085\\u00a0\\u1680\\u2000-\\u200a\\u2028\\u2029\\u202f\\u205f\\u3000\\ufeff]")
+scalar MeetingDescription extends string;
+
 @minValue(1)
 @maxValue(540)
 scalar DurationMinutes extends int32;
@@ -24,7 +28,7 @@ model MeetingTypeInput {
   name: NonBlankText;
 
   /** Сервер обрезает пробелы по краям. */
-  description: NonBlankText;
+  description: MeetingDescription;
 
   durationMinutes: DurationMinutes;
 }
@@ -33,7 +37,7 @@ model MeetingTypeInput {
 model MeetingType {
   id: MeetingTypeId;
   name: NonBlankText;
-  description?: NonBlankText;
+  description?: MeetingDescription;
   durationMinutes: DurationMinutes;
 }
 
