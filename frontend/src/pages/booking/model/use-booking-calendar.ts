@@ -15,7 +15,7 @@ export function useBookingCalendar(typeId: string, date: string | undefined) {
     otherGrid?.firstDate ?? "",
     otherGrid?.lastDate ?? "",
     typeId,
-    false,
+    "cached",
   );
   const day =
     availability.data?.find((cell) => cell.date === date) ??
@@ -33,6 +33,9 @@ export function useBookingCalendar(typeId: string, date: string | undefined) {
     emptyMessage,
     previousMonth: isNext ? () => setShowNext(false) : undefined,
     nextMonth: !isNext && months?.next ? () => setShowNext(true) : undefined,
+    showSelectedMonth: () => {
+      if (grid && date && (date < grid.firstDate || date > grid.lastDate)) setShowNext(!isNext);
+    },
     resetMonth: () => setShowNext(false),
   };
 }

@@ -119,22 +119,18 @@ it.each([0, 500, 502, 503, 504])(
     await user.click(retry);
     await screen.findByRole("region", { name: "Запись подтверждена" });
     expect(attempts).toEqual([attempts[0], attempts[0]]);
-    expect(
-      client.getQueryState(["availability", "2026-11-30", "2027-01-10", "review"])?.isInvalidated,
-    ).toBe(true);
     expect(client.getQueryState(["meetings", "upcoming"])?.isInvalidated).toBe(true);
   },
 );
 
 function primeCalendarCache() {
   const client = new QueryClient();
-  client.setQueryData(["availability", "2026-11-30", "2027-01-10", "review"], [morning]);
   client.setQueryData(["availability", "2026-12-28", "2027-02-07", "review"], [later]);
   client.setQueryData(["meetings", "upcoming"], []);
   return client;
 }
 
-it("refreshes the selected type on conflict, invalidates other types for the day and keeps contacts", async () => {
+it("refreshes the selected day on conflict, leaves unrelated dates alone and keeps contacts", async () => {
   const keys: (string | null)[] = [];
   const client = primeCalendarCache();
   server.use(
@@ -161,9 +157,6 @@ it("refreshes the selected type on conflict, invalidates other types for the day
   await user.click(screen.getByRole("button", { name: "Продолжить" }));
   expect(screen.getByDisplayValue(guestName)).toBeTruthy();
   expect(screen.getByDisplayValue(email)).toBeTruthy();
-  expect(
-    client.getQueryState(["availability", "2026-11-30", "2027-01-10", "review"])?.isInvalidated,
-  ).toBe(true);
   expect(
     client.getQueryState(["availability", "2026-12-28", "2027-02-07", "review"])?.isInvalidated,
   ).toBe(false);
@@ -239,7 +232,7 @@ it("refreshes an expired date after submission and keeps contacts ready for anot
   await waitFor(() =>
     expect(screen.getByRole("button", { name: "22 декабря" }).hasAttribute("disabled")).toBe(false),
   );
-  screen.getByText("Выберите другую дату.");
+  screen.getByText("Эта дата уже вне окна записи. Выберите другую дату.");
   expect(screen.getByRole("button", { name: "8 декабря" }).hasAttribute("disabled")).toBe(true);
   expect(screen.getByRole("button", { name: "Продолжить" }).hasAttribute("disabled")).toBe(true);
   await user.click(screen.getByRole("button", { name: "9 декабря" }));

@@ -180,7 +180,7 @@ it("refreshes the booking window and asks for a new date when midnight passes", 
   );
   expect(first.getAttribute("aria-pressed")).toBe("true");
   window.dispatchEvent(new Event("visibilitychange"));
-  await screen.findByText("Выберите другую дату.");
+  await screen.findByText("Эта дата уже вне окна записи. Выберите другую дату.");
   await screen.findByRole("button", { name: "22 декабря" });
   expect(screen.getByRole("button", { name: "8 декабря" }).hasAttribute("disabled")).toBe(true);
   expect(

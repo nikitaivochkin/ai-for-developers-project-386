@@ -5,6 +5,7 @@ export type {
   BookingWindow,
   CalendarDay,
   DefaultApiConfirmMeetingRequest,
+  Meeting,
   MeetingType,
   MeetingTypeInput,
   TimeInterval,

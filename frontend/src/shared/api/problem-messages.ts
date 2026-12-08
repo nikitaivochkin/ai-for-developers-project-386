@@ -14,7 +14,7 @@ const messages: Record<Locale, Messages> = {
       validation_failed: "Проверьте заполненные поля.",
       meeting_type_not_found: "Тип встречи не найден.",
       meeting_type_id_taken: "Этот идентификатор уже занят.",
-      date_outside_booking_window: "Выберите другую дату.",
+      date_outside_booking_window: "Эта дата уже вне окна записи. Выберите другую дату.",
       slot_taken: "Это время уже занято. Выберите другой интервал.",
       idempotency_key_reused: "Данные записи изменились. Проверьте их и отправьте ещё раз.",
       internal_error: "Произошла ошибка на сервере. Попробуйте ещё раз.",

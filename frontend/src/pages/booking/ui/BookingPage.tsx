@@ -4,8 +4,9 @@ import { useMeetingTypes } from "@/entities/meeting-type";
 import { useBookingCalendar } from "../model/use-booking-calendar";
 import { useBookingConfirmation, type BookingConflict } from "../model/use-booking-confirmation";
 import { ConfirmationForm } from "./ConfirmationForm";
-import { formatMeetingTime } from "@/entities/meeting";
+import { BookingResult } from "./BookingResult";
 import { BookingSummary } from "./BookingSummary";
+import { freeCount } from "../lib/calendar";
 import { SlotSelection } from "./SlotSelection";
 
 const choiceClass =
@@ -19,8 +20,17 @@ export function BookingPage() {
   const [notice, setNotice] = useState<BookingConflict>();
   const [showContacts, setShowContacts] = useState(false);
   const confirmation = useBookingConfirmation(typeId, slot, handleConflict);
-  const { calendar, grid, availability, day, emptyMessage, previousMonth, nextMonth, resetMonth } =
-    useBookingCalendar(typeId, date);
+  const {
+    calendar,
+    grid,
+    availability,
+    day,
+    emptyMessage,
+    previousMonth,
+    nextMonth,
+    resetMonth,
+    showSelectedMonth,
+  } = useBookingCalendar(typeId, date);
 
   if (date === undefined && availability.data) {
     setDate(
@@ -83,18 +93,15 @@ export function BookingPage() {
     setSlot(undefined);
   }
 
-  if (confirmation.meeting) {
-    return (
-      <section aria-labelledby="confirmed-heading" className="space-y-3">
-        <h1 id="confirmed-heading" className="text-4xl font-bold">
-          Запись подтверждена
-        </h1>
-        <p className="text-xl font-semibold">{confirmation.meeting.meetingTypeName}</p>
-        <p>{formatMeetingTime(confirmation.meeting)}</p>
-      </section>
-    );
+  function bookAgain() {
+    confirmation.form.reset();
+    confirmation.reset();
+    setSlot(undefined);
+    setShowContacts(false);
   }
 
+  const meeting = confirmation.meeting;
+  const freeSlots = day && !availability.isError ? freeCount(day) : undefined;
   const missingType = [availability.error, confirmation.error].some(
     (error) => error?.problem?.code === "meeting_type_not_found",
   );
@@ -148,7 +155,10 @@ export function BookingPage() {
               Вернуться в каталог
             </button>
           )}
-          {grid && availability.data && selectedType && (
+          {meeting && (
+            <BookingResult meeting={meeting} freeSlots={freeSlots} onBookAgain={bookAgain} />
+          )}
+          {!meeting && grid && availability.data && selectedType && (
             <div
               className={
                 showContacts
@@ -156,7 +166,12 @@ export function BookingPage() {
                   : "grid gap-4 lg:grid-cols-[0.9fr_1.4fr_1fr]"
               }
             >
-              <BookingSummary day={day} slot={slot} duration={selectedType.durationMinutes} />
+              <BookingSummary
+                date={day?.date}
+                freeSlots={freeSlots}
+                slot={slot}
+                duration={selectedType.durationMinutes}
+              />
               {showContacts ? (
                 <ConfirmationForm
                   form={confirmation.form}
@@ -186,7 +201,10 @@ export function BookingPage() {
                     setNotice(undefined);
                   }}
                   onBack={returnToCatalog}
-                  onContinue={() => setShowContacts(true)}
+                  onContinue={() => {
+                    showSelectedMonth();
+                    setShowContacts(true);
+                  }}
                 />
               )}
             </div>

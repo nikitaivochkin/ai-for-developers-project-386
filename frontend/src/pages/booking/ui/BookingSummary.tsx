@@ -1,17 +1,18 @@
-import type { CalendarDay, TimeInterval } from "@/shared/api";
-import { freeCount, selectedDateLabel, timeLabel } from "../lib/calendar";
+import type { TimeInterval } from "@/shared/api";
+import { selectedDateLabel, timeLabel } from "../lib/calendar";
 
 type Props = {
-  day?: CalendarDay;
+  date?: string;
+  freeSlots?: number;
   slot?: TimeInterval;
   duration: number;
 };
 
-export function BookingSummary({ day, slot, duration }: Props) {
+export function BookingSummary({ date, freeSlots, slot, duration }: Props) {
   const summary = [
-    ["Выбранная дата", day ? selectedDateLabel.format(new Date(day.date)) : "Дата не выбрана"],
+    ["Выбранная дата", date ? selectedDateLabel.format(new Date(date)) : "Дата не выбрана"],
     ["Выбранное время", slot ? timeLabel(slot) : "Время не выбрано"],
-    ["Свободно", day ? freeCount(day) : "—"],
+    ["Свободно", freeSlots ?? "—"],
     ["Длительность", `${duration} мин`],
   ];
   return (

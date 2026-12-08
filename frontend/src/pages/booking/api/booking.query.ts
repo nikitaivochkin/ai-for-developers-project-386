@@ -13,14 +13,15 @@ export function useAvailability(
   firstDate: string,
   lastDate: string,
   typeId: string,
-  enabled = true,
+  mode: "visible" | "cached" = "visible",
 ) {
   return useApiQuery({
     queryKey: availabilityKey(firstDate, lastDate, typeId),
     request: (signal) =>
       calendarApi.listCalendarDays({ firstDate, lastDate, id: typeId }, { signal }),
-    enabled: enabled && Boolean(firstDate && lastDate && typeId),
-    staleTime: 0,
+    enabled: (query) =>
+      Boolean(firstDate && lastDate && typeId) && (mode === "visible" || !!query.state.data),
+    staleTime: mode === "visible" ? 0 : Infinity,
     refetchOnWindowFocus: true,
   });
 }

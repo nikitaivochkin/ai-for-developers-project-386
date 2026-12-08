@@ -4,7 +4,8 @@ import os
 import socket
 import subprocess
 import time
-from collections.abc import Iterator
+from collections.abc import Generator, Iterator
+from contextlib import ExitStack, contextmanager
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -149,6 +150,11 @@ def test_owner_sees_the_guests_confirmed_booking(
         confirmation = guest.get_by_role("region", name="Запись подтверждена")
         expect(confirmation.get_by_text("Знакомство", exact=True)).to_be_visible()
         expect(confirmation.get_by_text(meeting_time, exact=True)).to_be_visible()
+        expect(summary.get_by_text("32", exact=True)).to_be_visible()
+        assert_same_row(summary, confirmation)
+        expect(
+            confirmation.get_by_role("button", name="Забронировать ещё")
+        ).to_be_visible()
 
         owner.get_by_role("link", name="Предстоящие встречи").click()
         meetings = owner.get_by_role("list", name="Предстоящие встречи")
@@ -163,56 +169,172 @@ def test_owner_sees_the_guests_confirmed_booking(
         browser.close()
 
 
-def test_second_guest_recovers_from_cross_type_conflict(
-    frontend_url: str, live_server: LiveServer
-) -> None:
-    for type_id, name, duration in [
-        ("consult", "Консультация", 60),
-        ("intro", "Знакомство", 30),
-    ]:
-        status, _ = live_server.request(
-            "POST",
-            "/api/meeting-types",
-            {"id": type_id, "name": name, "durationMinutes": duration},
-        )
-        assert status == 201
+@contextmanager
+def refreshed_grids(
+    page: Page, day: str, intro_free: int, consult_free: int
+) -> Generator[None, None, None]:
+    # Both types and both month grids were opened before the guest submitted.
+    with ExitStack() as stack:
+        responses = [
+            (
+                stack.enter_context(
+                    page.expect_response(
+                        f"**/meeting-types/{type_id}/availability?firstDate={first}&lastDate={last}",
+                        timeout=5000,
+                    )
+                ),
+                free,
+            )
+            for type_id, free in [("intro", intro_free), ("consult", consult_free)]
+            for first, last in [
+                ("2026-02-23", "2026-04-05"),
+                ("2026-03-30", "2026-05-10"),
+            ]
+        ]
+        yield
+    for response, free in responses:
+        assert response.value.ok
+        selected = next(cell for cell in response.value.json() if cell["date"] == day)
+        assert sum(slot["available"] for slot in selected["slots"]) == free
 
+
+@pytest.mark.parametrize(
+    ("date_iso", "day", "weekday"),
+    [
+        ("2026-03-30", "30 марта", "понедельник"),  # First date of April's grid.
+        ("2026-04-05", "5 апреля", "воскресенье"),  # Last date of March's grid.
+    ],
+)
+def test_second_guest_recovers_from_cross_type_conflict(
+    frontend_url: str, live_server: LiveServer, date_iso: str, day: str, weekday: str
+) -> None:
+    live_server.set_now("2026-03-27T09:00:00+03:00")
+    create_meeting_type(live_server, "intro", 30)
+    create_meeting_type(live_server, "consult", 45)
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch()
         first = browser.new_page()
-        second = browser.new_page()
-        choose_slot(first, frontend_url, "Консультация", "8 декабря", "10:00–11:00")
-        choose_slot(second, frontend_url, "Знакомство", "8 декабря", "10:30–11:00")
+        second = browser.new_page(viewport={"width": 1400, "height": 1050})
+        choose_slot(first, frontend_url, "intro", day, "10:00–10:30")
+        second.goto(frontend_url + "/booking")
+        for type_id in ("intro", "consult"):
+            second.get_by_role("button", name=type_id, exact=True).click()
+            second.get_by_role("button", name="Следующий месяц").click()
+            second.get_by_role("button", name=day, exact=True).click()
+            if type_id == "intro":
+                second.get_by_role("button", name="Назад").click()
+
+        proceed = second.get_by_role("button", name="Продолжить")
+        original = second.get_by_role("button", name="09:45–10:30")
+        original.click()
+        proceed.click()
         first.get_by_label("Имя").fill("Анна")
         first.get_by_label("Email").fill("anna@example.com")
         second.get_by_label("Имя").fill("Борис")
         second.get_by_label("Email").fill("boris@example.com")
-
         first.get_by_role("button", name="Подтвердить запись").click()
-        confirmed = first.get_by_role("region", name="Запись подтверждена")
-        expect(
-            confirmed.get_by_text("8 декабря 2026 г., 10:00–11:00 по Москве")
-        ).to_be_visible()
+        expect(first.get_by_role("region", name="Запись подтверждена")).to_be_visible()
 
         submit = second.get_by_role("button", name="Подтвердить запись")
-        with second.expect_response(frontend_url + "/api/meetings") as booking:
+        selected = second.get_by_role("button", name=day, exact=True)
+        summary = second.get_by_role("region", name="Информация")
+        with (
+            refreshed_grids(second, date_iso, 32, 30),
+            second.expect_response(frontend_url + "/api/meetings") as booking,
+        ):
             submit.click()
         assert booking.value.status == 409
         assert booking.value.json()["code"] == "slot_taken"
         expect(
             second.get_by_text("Это время уже занято. Выберите другой интервал.")
         ).to_be_visible()
-        expect(second.get_by_role("button", name="10:30–11:00")).to_be_disabled()
-        second.get_by_role("button", name="11:00–11:30").click()
-        second.get_by_role("button", name="Продолжить").click()
+        expect(selected).to_have_attribute("aria-pressed", "true")
+        expect(selected).to_contain_text("30 св.")
+        expect(summary.get_by_text("30", exact=True)).to_be_visible()
+        expect(original).to_be_disabled()
+        expect(original).to_have_attribute("aria-pressed", "false")
+        expect(proceed).to_be_disabled()
+        second.get_by_role("button", name="10:30–11:15").click()
+        proceed.click()
         expect(second.get_by_label("Имя")).to_have_value("Борис")
         expect(second.get_by_label("Email")).to_have_value("boris@example.com")
-        submit.click()
+        with refreshed_grids(second, date_iso, 29, 27):
+            submit.click()
+
         confirmed = second.get_by_role("region", name="Запись подтверждена")
-        expect(confirmed.get_by_text("Знакомство", exact=True)).to_be_visible()
+        expect(confirmed).to_be_visible()
+        assert_same_row(summary, confirmed)
+        for value in (f"{weekday}, {day}", "10:30–11:15", "27", "45 мин"):
+            expect(summary.get_by_text(value, exact=True)).to_be_visible()
+        confirmed.get_by_role("button", name="Забронировать ещё").click()
+        expect(selected).to_have_attribute("aria-pressed", "true")
+        expect(selected).to_contain_text("27 св.")
+        expect(summary.get_by_text("Время не выбрано")).to_be_visible()
+        expect(proceed).to_be_disabled()
+        second.get_by_role("button", name="11:15–12:00").click()
+        proceed.click()
+        expect(second.get_by_label("Имя")).to_have_value("")
+        expect(second.get_by_label("Email")).to_have_value("")
+        browser.close()
+
+    status, meetings = live_server.request("GET", "/api/meetings/upcoming")
+    assert status == 200
+    assert isinstance(meetings, list)
+    assert [
+        (
+            item["meetingTypeId"],
+            item["guestName"],
+            item["email"],
+            datetime.fromisoformat(item["startAt"]),
+            datetime.fromisoformat(item["endAt"]),
+        )
+        for item in meetings
+    ] == [
+        (
+            "intro",
+            "Анна",
+            "anna@example.com",
+            datetime.fromisoformat(f"{date_iso}T10:00:00+03:00"),
+            datetime.fromisoformat(f"{date_iso}T10:30:00+03:00"),
+        ),
+        (
+            "consult",
+            "Борис",
+            "boris@example.com",
+            datetime.fromisoformat(f"{date_iso}T10:30:00+03:00"),
+            datetime.fromisoformat(f"{date_iso}T11:15:00+03:00"),
+        ),
+    ]
+
+
+def test_guest_chooses_another_day_after_moscow_midnight(
+    frontend_url: str, live_server: LiveServer
+) -> None:
+    create_meeting_type(live_server, "intro", 30)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        guest = browser.new_page(timezone_id="America/Los_Angeles")
+        choose_slot(guest, frontend_url, "intro", "8 декабря", "10:00–10:30")
+        guest.get_by_label("Имя").fill("Анна")
+        guest.get_by_label("Email").fill("anna@example.com")
+        live_server.set_now("2026-12-07T21:00:00Z")
+        with guest.expect_response(frontend_url + "/api/meetings") as booking:
+            guest.get_by_role("button", name="Подтвердить запись").click()
+        assert booking.value.status == 409
+        assert booking.value.json()["code"] == "date_outside_booking_window"
         expect(
-            confirmed.get_by_text("8 декабря 2026 г., 11:00–11:30 по Москве")
+            guest.get_by_text("Эта дата уже вне окна записи. Выберите другую дату.")
         ).to_be_visible()
+        expect(
+            guest.get_by_role("button", name="8 декабря", exact=True)
+        ).to_be_disabled()
+        expect(guest.get_by_text("Дата не выбрана", exact=True)).to_be_visible()
+        expect(guest.get_by_role("button", name="Продолжить")).to_be_disabled()
+        guest.get_by_role("button", name="22 декабря", exact=True).click()
+        guest.get_by_role("button", name="10:00–10:30").click()
+        guest.get_by_role("button", name="Продолжить").click()
+        expect(guest.get_by_label("Имя")).to_have_value("Анна")
+        expect(guest.get_by_label("Email")).to_have_value("anna@example.com")
         browser.close()
 
 
@@ -310,6 +432,17 @@ def test_guest_selects_april_dates_from_march(
         ).to_have_count(0)
         expect(summary).to_contain_text("8 апреля")
         expect(slot).to_have_attribute("aria-pressed", "true")
+        page.get_by_role("button", name="Продолжить").click()
+        page.get_by_label("Имя").fill("Анна")
+        page.get_by_label("Email").fill("anna@example.com")
+        page.get_by_role("button", name="Подтвердить запись").click()
+        expect(page.get_by_role("region", name="Запись подтверждена")).to_be_visible()
+        expect(summary.get_by_text("32", exact=True)).to_be_visible()
+        page.get_by_role("button", name="Забронировать ещё").click()
+        expect(
+            calendar.get_by_role("button", name="8 апреля", exact=True)
+        ).to_have_attribute("aria-pressed", "true")
+        expect(slot).to_be_disabled()
         browser.close()
 
 
