@@ -371,6 +371,60 @@ def prepare_march_window(live_server: LiveServer, booked_days: int) -> None:
         book_meeting(live_server, "all-day", f"{day}T09:00:00+03:00")
 
 
+def test_expired_selection_outside_both_grids(
+    frontend_url: str, live_server: LiveServer
+) -> None:
+    prepare_march_window(live_server, booked_days=0)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        choose_slot(page, frontend_url, "intro", "28 марта", "10:00–10:30")
+        page.get_by_label("Имя").fill("Анна")
+        page.get_by_label("Email").fill("anna@example.com")
+        page.get_by_role("button", name="Изменить").click()
+        page.get_by_role("button", name="Следующий месяц").click()
+        proceed = page.get_by_role("button", name="Продолжить")
+        expect(page.get_by_role("button", name="28 марта", exact=True)).to_have_count(0)
+        expect(proceed).to_be_enabled()
+
+        live_server.set_now("2026-04-01T09:00:00+03:00")
+        page.evaluate("window.dispatchEvent(new Event('visibilitychange'))")
+        expect(page.get_by_role("button", name="Предыдущий месяц")).to_be_disabled()
+        expect(proceed).to_be_disabled()
+        expect(page.get_by_text("Дата не выбрана", exact=True)).to_be_visible()
+        page.get_by_role("button", name="2 апреля", exact=True).click()
+        page.get_by_role("button", name="10:00–10:30").click()
+        proceed.click()
+        expect(page.get_by_label("Имя")).to_have_value("Анна")
+        expect(page.get_by_label("Email")).to_have_value("anna@example.com")
+        browser.close()
+
+
+def test_reopening_type_selects_the_first_currently_free_day(
+    frontend_url: str, live_server: LiveServer
+) -> None:
+    prepare_march_window(live_server, booked_days=0)
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+        page.goto(frontend_url + "/booking")
+        meeting_type = page.get_by_role("button", name="all-day", exact=True)
+        first = page.get_by_role("button", name="28 марта", exact=True)
+        meeting_type.click()
+        expect(first).to_have_attribute("aria-pressed", "true")
+        page.get_by_role("button", name="Назад").click()
+        book_meeting(live_server, "all-day", "2026-03-28T09:00:00+03:00")
+        meeting_type.click()
+        expect(first).to_contain_text("0 св.")
+        expect(
+            page.get_by_role("button", name="29 марта", exact=True)
+        ).to_have_attribute("aria-pressed", "true")
+        first.click()
+        expect(first).to_have_attribute("aria-pressed", "true")
+        expect(page.get_by_role("button", name="09:00–18:00")).to_be_disabled()
+        browser.close()
+
+
 def test_guest_selects_april_dates_from_march(
     frontend_url: str, live_server: LiveServer
 ) -> None:

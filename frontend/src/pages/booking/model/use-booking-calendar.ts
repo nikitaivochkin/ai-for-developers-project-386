@@ -17,12 +17,13 @@ export function useBookingCalendar(typeId: string, date: string | undefined) {
     typeId,
     "cached",
   );
+  const otherDays = other.isSuccess ? other.data : undefined;
   const day =
     availability.data?.find((cell) => cell.date === date) ??
-    other.data?.find((cell) => cell.date === date);
+    otherDays?.find((cell) => cell.date === date);
   const emptyMessage =
     calendar.data && availability.data?.length
-      ? emptyGridMessage(availability.data, other.data, calendar.data)
+      ? emptyGridMessage(availability.data, otherDays, calendar.data)
       : undefined;
 
   return {

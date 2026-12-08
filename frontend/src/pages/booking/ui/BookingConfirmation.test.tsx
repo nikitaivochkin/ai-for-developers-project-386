@@ -19,7 +19,7 @@ const meeting = {
 const guestName = "Анна";
 const email = "anna@example.com";
 
-async function chooseMeeting(client?: QueryClient) {
+async function chooseMeeting(client?: QueryClient, typeName = "Знакомство") {
   server.use(
     http.get("*/api/meeting-types", () =>
       HttpResponse.json([
@@ -39,7 +39,7 @@ async function chooseMeeting(client?: QueryClient) {
   );
   renderPage(<BookingPage />, client);
   const user = userEvent.setup();
-  await user.click(await screen.findByRole("button", { name: "Знакомство" }));
+  await user.click(await screen.findByRole("button", { name: typeName }));
   await user.click(await screen.findByRole("button", { name: "8 декабря" }));
   await user.click(await screen.findByRole("button", { name: "10:00–10:30" }));
   await user.click(screen.getByRole("button", { name: "Продолжить" }));
@@ -50,6 +50,11 @@ async function enterContacts(user: ReturnType<typeof userEvent.setup>, address =
   await user.type(screen.getByRole("textbox", { name: "Имя" }), guestName);
   await user.type(screen.getByRole("textbox", { name: "Email" }), address);
 }
+
+it("shows which of two equally long meeting types the guest is confirming", async () => {
+  await chooseMeeting(undefined, "Обзор");
+  within(screen.getByRole("form", { name: "Подтверждение записи" })).getByText("Обзор");
+});
 
 it.each(["anna!sales@example.com", "first/last@example.com"])(
   "confirms the selected meeting for %s through the SDK with a UUID",
@@ -111,6 +116,20 @@ it.each([0, 500, 502, 503, 504])(
         HttpResponse.json(decemberGrid({ "2026-12-08": [{ ...morning, available: false }] })),
       ),
     );
+    if (status === 0) {
+      // A guest can also retry a lost response after the original date expires.
+      server.use(
+        http.get("*/api/booking-window", () =>
+          HttpResponse.json({
+            firstDate: "2026-12-09T00:00:00+03:00",
+            lastDate: "2026-12-22T00:00:00+03:00",
+          }),
+        ),
+        http.get("*/api/meeting-types/intro/availability", () =>
+          HttpResponse.json(decemberGrid({}, 9)),
+        ),
+      );
+    }
     window.dispatchEvent(new Event("visibilitychange"));
     await within(screen.getByRole("region", { name: "Информация" })).findByText("0");
     expect(screen.getByDisplayValue(guestName)).toBeTruthy();
@@ -166,6 +185,44 @@ it("refreshes the selected day on conflict, leaves unrelated dates alone and kee
   expect(keys).toHaveLength(2);
   expect(keys[1]).not.toBe(keys[0]);
   expect(client.getQueryState(["meetings", "upcoming"])?.isInvalidated).toBe(true);
+});
+
+it("withholds stale availability after a conflict and failed refresh until a successful reload", async () => {
+  const user = await chooseMeeting();
+  await enterContacts(user);
+  let failedReads = 0;
+  server.use(
+    http.post("*/api/meetings", () => problem(409, "slot_taken")),
+    http.get("*/api/meeting-types/intro/availability", () => {
+      failedReads++;
+      return HttpResponse.error();
+    }),
+  );
+  await user.click(screen.getByRole("button", { name: "Подтвердить запись" }));
+  await screen.findByText("Это время уже занято. Выберите другой интервал.", {}, { timeout: 3500 });
+  expect(failedReads).toBe(2);
+  const rejected = screen.queryByRole("button", { name: "10:00–10:30" });
+  expect(rejected?.getAttribute("aria-description")).not.toBe("Свободно");
+  expect(rejected?.matches(":enabled")).toBeFalsy();
+  expect(screen.queryByRole("button", { name: "8 декабря" })?.textContent).not.toContain("2 св.");
+  expect(screen.getByRole("button", { name: "Продолжить" }).hasAttribute("disabled")).toBe(true);
+
+  server.use(
+    http.get("*/api/meeting-types/intro/availability", () =>
+      HttpResponse.json(decemberGrid({ "2026-12-08": [{ ...morning, available: false }, later] })),
+    ),
+  );
+  await user.click(screen.getByRole("button", { name: "Обновить доступность" }));
+  await waitFor(() =>
+    expect(
+      screen.getByRole("button", { name: "10:00–10:30" }).getAttribute("aria-description"),
+    ).toBe("Занято"),
+  );
+  expect(screen.getByRole("button", { name: "10:00–10:30" }).hasAttribute("disabled")).toBe(true);
+  await user.click(screen.getByRole("button", { name: "11:00–11:30" }));
+  await user.click(screen.getByRole("button", { name: "Продолжить" }));
+  expect(screen.getByDisplayValue(guestName)).toBeTruthy();
+  expect(screen.getByDisplayValue(email)).toBeTruthy();
 });
 
 it("associates all server validation errors with the guest's fields and submits corrected contacts", async () => {

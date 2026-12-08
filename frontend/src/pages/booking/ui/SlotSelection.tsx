@@ -1,5 +1,5 @@
 import type { CalendarDay, TimeInterval } from "@/shared/api";
-import { dateLabel, freeCount, timeLabel } from "../lib/calendar";
+import { dateLabel, freeCount, hasSameStart, timeLabel } from "../lib/calendar";
 
 const panel = "min-w-0 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm";
 const title = "text-lg font-semibold text-slate-950";
@@ -14,7 +14,7 @@ type Props = {
   day?: CalendarDay;
   slot?: TimeInterval;
   pending: boolean;
-  refreshingAfterConflict: boolean;
+  availabilityUnknown: boolean;
   onDay: (date: string) => void;
   onSlot: (slot: TimeInterval) => void;
   onBack: () => void;
@@ -30,7 +30,7 @@ export function SlotSelection({
   day,
   slot,
   pending,
-  refreshingAfterConflict,
+  availabilityUnknown,
   onDay,
   onSlot,
   onBack,
@@ -71,13 +71,15 @@ export function SlotSelection({
           ))}
           {days.map((cell) => {
             const label = dateLabel.format(new Date(cell.date));
-            const count = cell.inBookingWindow ? freeCount(cell) : undefined;
+            const count =
+              cell.inBookingWindow && !availabilityUnknown ? freeCount(cell) : undefined;
+            const missingCountLabel = cell.inBookingWindow ? "Нет данных" : "Вне окна записи";
             return (
               <button
                 key={cell.date}
                 type="button"
                 aria-label={label}
-                aria-description={count === undefined ? "Вне окна записи" : `Свободно: ${count}`}
+                aria-description={count === undefined ? missingCountLabel : `Свободно: ${count}`}
                 disabled={!cell.inBookingWindow}
                 aria-pressed={day?.date === cell.date}
                 className="flex min-h-13 flex-col items-center justify-center rounded-md border border-slate-300 text-sm enabled:hover:border-orange-500 disabled:bg-slate-100 disabled:text-slate-500 aria-pressed:border-orange-500 aria-pressed:bg-orange-50"
@@ -97,15 +99,21 @@ export function SlotSelection({
         <h2 id="slots-title" className={title}>
           Статус слотов
         </h2>
-        {day && freeCount(day) === 0 && <p>Свободных интервалов нет. Выберите другой день.</p>}
+        {day && !availabilityUnknown && freeCount(day) === 0 && (
+          <p>Свободных интервалов нет. Выберите другой день.</p>
+        )}
         <fieldset
           aria-labelledby="slots-title"
-          disabled={pending || refreshingAfterConflict}
+          disabled={pending || availabilityUnknown}
           className="max-h-88 space-y-2 overflow-y-auto"
         >
           {day?.slots.map((item) => {
             const label = timeLabel(item);
-            const status = item.available ? "Свободно" : "Занято";
+            const status = availabilityUnknown
+              ? "Нет данных"
+              : item.available
+                ? "Свободно"
+                : "Занято";
             return (
               <button
                 key={item.startAt}
@@ -113,7 +121,7 @@ export function SlotSelection({
                 disabled={!item.available}
                 aria-label={label}
                 aria-description={status}
-                aria-pressed={!!slot && Date.parse(item.startAt) === Date.parse(slot.startAt)}
+                aria-pressed={hasSameStart(item, slot)}
                 className="flex w-full items-center justify-between gap-1 rounded-lg border border-slate-300 px-3 py-3 text-sm enabled:hover:border-orange-500 disabled:bg-slate-100 disabled:text-slate-500 aria-pressed:border-orange-500 aria-pressed:bg-orange-50"
                 onClick={() => onSlot(item)}
               >

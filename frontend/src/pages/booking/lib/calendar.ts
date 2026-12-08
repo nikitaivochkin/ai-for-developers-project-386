@@ -49,6 +49,14 @@ export function freeCount(day: CalendarDay) {
   return day.slots.filter((slot) => slot.available).length;
 }
 
+export function hasSameStart(interval: TimeInterval, selected?: TimeInterval) {
+  return !!selected && Date.parse(interval.startAt) === Date.parse(selected.startAt);
+}
+
+export function isOutsideBookingWindow(date: string, window: BookingWindow) {
+  return date < moscowCalendarDate(window.firstDate) || date > moscowCalendarDate(window.lastDate);
+}
+
 export function bookingMonthGrids(window: BookingWindow) {
   // Tomorrow starts the window, but the first page shows today's Moscow month.
   const today = new Date(moscowCalendarDate(window.firstDate));

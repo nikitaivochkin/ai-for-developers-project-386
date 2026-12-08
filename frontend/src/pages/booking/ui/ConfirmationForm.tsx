@@ -3,6 +3,7 @@ import { getProblemMessage, type ApiError } from "@/shared/api";
 import type { GuestContacts } from "../model/use-booking-confirmation";
 
 type Props = {
+  meetingTypeName: string;
   form: UseFormReturn<GuestContacts>;
   error: ApiError | null;
   retryable: boolean;
@@ -13,6 +14,7 @@ type Props = {
 };
 
 export function ConfirmationForm({
+  meetingTypeName,
   form,
   pending,
   retryable,
@@ -47,6 +49,7 @@ export function ConfirmationForm({
           Изменить
         </button>
       </div>
+      <p className="font-medium text-slate-700">{meetingTypeName}</p>
       {(["guestName", "email"] as const).map((field) => (
         <div key={field}>
           <label htmlFor={field} className="sr-only">

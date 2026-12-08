@@ -6,7 +6,7 @@ import { useBookingConfirmation, type BookingConflict } from "../model/use-booki
 import { ConfirmationForm } from "./ConfirmationForm";
 import { BookingResult } from "./BookingResult";
 import { BookingSummary } from "./BookingSummary";
-import { freeCount } from "../lib/calendar";
+import { freeCount, hasSameStart, isOutsideBookingWindow } from "../lib/calendar";
 import { SlotSelection } from "./SlotSelection";
 
 const choiceClass =
@@ -32,7 +32,13 @@ export function BookingPage() {
     showSelectedMonth,
   } = useBookingCalendar(typeId, date);
 
-  if (date === undefined && availability.data) {
+  if (
+    date === undefined &&
+    calendar.isSuccess &&
+    calendar.fetchStatus === "idle" &&
+    availability.isSuccess &&
+    availability.fetchStatus === "idle"
+  ) {
     setDate(
       availability.data.find((cell) => cell.slots.some((item) => item.available))?.date ?? "",
     );
@@ -47,17 +53,18 @@ export function BookingPage() {
     }
   }, [notice, refreshWindow, refreshDays]);
 
-  if (!confirmation.keepAttempt && day && !day.inBookingWindow) {
-    handleConflict("date_outside_booking_window");
-  }
-
   if (
+    !confirmation.keepAttempt &&
+    date &&
+    (day?.inBookingWindow === false ||
+      (calendar.data && isOutsideBookingWindow(date, calendar.data)))
+  ) {
+    handleConflict("date_outside_booking_window");
+  } else if (
     !confirmation.keepAttempt &&
     slot &&
     day?.inBookingWindow &&
-    !day.slots.some(
-      (item) => item.available && Date.parse(item.startAt) === Date.parse(slot.startAt),
-    )
+    !day.slots.some((item) => item.available && hasSameStart(item, slot))
   ) {
     handleConflict("slot_taken");
   }
@@ -101,7 +108,9 @@ export function BookingPage() {
   }
 
   const meeting = confirmation.meeting;
-  const freeSlots = day && !availability.isError ? freeCount(day) : undefined;
+  const availabilityUnknown =
+    availability.isError || (notice === "slot_taken" && availability.isFetching);
+  const freeSlots = day && !availabilityUnknown ? freeCount(day) : undefined;
   const missingType = [availability.error, confirmation.error].some(
     (error) => error?.problem?.code === "meeting_type_not_found",
   );
@@ -148,6 +157,16 @@ export function BookingPage() {
           {availability.error && availability.error.kind !== "cancelled" && (
             <p role="alert">{getProblemMessage(availability.error)}</p>
           )}
+          {availability.isRefetchError && (
+            <button
+              type="button"
+              className={choiceClass}
+              disabled={availability.isFetching}
+              onClick={() => void refreshDays()}
+            >
+              Обновить доступность
+            </button>
+          )}
           {notice && <p role="status">{getProblemMessage(notice)}</p>}
           {confirmation.timeError && <p role="alert">{confirmation.timeError}</p>}
           {(missingType || (!availability.data && (calendar.isError || availability.isError))) && (
@@ -167,13 +186,14 @@ export function BookingPage() {
               }
             >
               <BookingSummary
-                date={day?.date}
+                date={date}
                 freeSlots={freeSlots}
                 slot={slot}
                 duration={selectedType.durationMinutes}
               />
               {showContacts ? (
                 <ConfirmationForm
+                  meetingTypeName={selectedType.name}
                   form={confirmation.form}
                   onSubmit={confirmation.submit}
                   error={formError}
@@ -185,17 +205,17 @@ export function BookingPage() {
               ) : (
                 <SlotSelection
                   month={grid.label}
-                  emptyMessage={emptyMessage}
+                  emptyMessage={availabilityUnknown ? undefined : emptyMessage}
                   onPreviousMonth={previousMonth}
                   onNextMonth={nextMonth}
                   days={availability.data}
                   day={day}
                   slot={slot}
                   pending={confirmation.isPending}
-                  refreshingAfterConflict={notice === "slot_taken" && availability.isFetching}
+                  availabilityUnknown={availabilityUnknown}
                   onDay={selectDate}
                   onSlot={(item) => {
-                    if (slot && Date.parse(slot.startAt) === Date.parse(item.startAt)) return;
+                    if (hasSameStart(item, slot)) return;
                     confirmation.reset();
                     setSlot(item);
                     setNotice(undefined);
