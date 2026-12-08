@@ -24,7 +24,7 @@ def create_meeting_type(data: MeetingTypeInput) -> MeetingType:
             (
                 data.id,
                 data.name,
-                (data.description or "").strip() or None,
+                data.description,
                 data.duration_minutes,
             ),
         ).fetchone()

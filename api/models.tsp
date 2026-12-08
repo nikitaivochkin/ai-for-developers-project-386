@@ -23,8 +23,8 @@ model MeetingTypeInput {
   id: MeetingTypeId;
   name: NonBlankText;
 
-  /** Сервер обрезает пробелы по краям. Пустое значение опускается в ответе. */
-  description?: string;
+  /** Сервер обрезает пробелы по краям. */
+  description: NonBlankText;
 
   durationMinutes: DurationMinutes;
 }

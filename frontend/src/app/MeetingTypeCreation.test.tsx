@@ -6,7 +6,12 @@ import { renderPage } from "../../tests/render";
 import { server } from "../../tests/server";
 import { App } from "./App";
 
-const meetingType = { id: "intro", name: "Знакомство", durationMinutes: 20 };
+const meetingType = {
+  id: "intro",
+  name: "Знакомство",
+  description: "Обсудим задачу",
+  durationMinutes: 20,
+};
 
 async function openForm() {
   window.history.replaceState(null, "", "/");
@@ -19,7 +24,7 @@ async function openForm() {
   return user;
 }
 
-it("creates a type without a description and shows the refreshed catalog to both owner and guest", async () => {
+it("creates a type with a description and shows the refreshed catalog to both owner and guest", async () => {
   let posted: unknown;
   server.use(
     http.get("*/api/meeting-types", () => HttpResponse.json(posted ? [meetingType] : [])),
@@ -29,6 +34,7 @@ it("creates a type without a description and shows the refreshed catalog to both
     }),
   );
   const owner = await openForm();
+  await owner.type(screen.getByLabelText("Описание"), meetingType.description);
   await owner.click(screen.getByRole("button", { name: "Создать тип встречи" }));
   const catalog = await screen.findByRole("list", { name: "Каталог типов встреч" });
   within(catalog).getByText(meetingType.name);
@@ -77,7 +83,6 @@ it("links every validation error to its field and accepts the corrected submissi
     ...meetingType,
     name: "Разбор задачи",
     durationMinutes: 45,
-    description: "Обсудим задачу",
   };
   server.use(
     http.get("*/api/meeting-types", () => HttpResponse.json(posted ? [corrected] : [])),

@@ -20,8 +20,8 @@ import json
 
 
 
-from pydantic import BaseModel, ConfigDict, Field, StrictStr, field_validator
-from typing import Any, ClassVar, Dict, List, Optional
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from typing import Any, ClassVar, Dict, List
 from typing_extensions import Annotated
 try:
     from typing import Self
@@ -34,7 +34,7 @@ class MeetingTypeInput(BaseModel):
     """ # noqa: E501
     id: Annotated[str, Field(min_length=1, strict=True, max_length=64)]
     name: Annotated[str, Field(strict=True)] = Field(description="После удаления пробелов по краям остаётся хотя бы один непробельный символ.")
-    description: Optional[StrictStr] = Field(default=None, description="Сервер обрезает пробелы по краям. Пустое значение опускается в ответе.")
+    description: Annotated[str, Field(strict=True)] = Field(description="Сервер обрезает пробелы по краям.")
     duration_minutes: Annotated[int, Field(le=540, strict=True, ge=1)] = Field(alias="durationMinutes")
     __properties: ClassVar[List[str]] = ["id", "name", "description", "durationMinutes"]
 
@@ -47,6 +47,13 @@ class MeetingTypeInput(BaseModel):
 
     @field_validator('name')
     def name_validate_regular_expression(cls, value):
+        """Validates the regular expression"""
+        if not re.match(r"\S", value):
+            raise ValueError(r"must validate the regular expression /\S/")
+        return value
+
+    @field_validator('description')
+    def description_validate_regular_expression(cls, value):
         """Validates the regular expression"""
         if not re.match(r"\S", value):
             raise ValueError(r"must validate the regular expression /\S/")

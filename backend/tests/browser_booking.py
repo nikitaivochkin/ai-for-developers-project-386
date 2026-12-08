@@ -2,6 +2,7 @@
 
 import os
 import socket
+import sqlite3
 import subprocess
 import time
 from collections.abc import Generator, Iterator
@@ -101,7 +102,26 @@ def test_owner_sees_the_guests_confirmed_booking(
         owner.get_by_label("Идентификатор").fill("intro")
         owner.get_by_label("Название").fill("Знакомство")
         owner.get_by_label("Длительность, мин").fill("30")
-        owner.get_by_role("button", name="Создать тип встречи").click()
+        description = owner.get_by_role("textbox", name="Описание", exact=True)
+        submit_type = owner.get_by_role("button", name="Создать тип встречи")
+        for invalid in ("", "   "):
+            description.fill(invalid)
+            submit_type.click()
+            expect(description).to_have_accessible_description("Введите описание.")
+            expect(owner.get_by_label("Идентификатор")).to_have_value("intro")
+            expect(owner.get_by_label("Название")).to_have_value("Знакомство")
+            expect(owner.get_by_label("Длительность, мин")).to_have_value("30")
+            expect(owner.get_by_text("Пока нет типов встреч.")).to_be_visible()
+        description.fill("  Обсудим задачу  ")
+        with owner.expect_response(
+            lambda response: (
+                response.url == frontend_url + "/api/meeting-types"
+                and response.request.method == "POST"
+            )
+        ) as created:
+            submit_type.click()
+        assert created.value.status == 201
+        assert created.value.json()["description"] == "Обсудим задачу"
         expect(owner.get_by_role("heading", name="Знакомство")).to_be_visible()
 
         guest = browser.new_page(
@@ -109,6 +129,9 @@ def test_owner_sees_the_guests_confirmed_booking(
         )
         guest.clock.set_fixed_time(now)
         guest.goto(frontend_url + "/booking")
+        catalog = guest.get_by_role("list", name="Типы встреч")
+        expect(catalog.get_by_role("listitem")).to_have_count(1)
+        expect(catalog.get_by_text("Обсудим задачу", exact=True)).to_be_visible()
         meeting_type = guest.get_by_role("button", name="Знакомство")
         meeting_type.click()
         guest.get_by_role("button", name="Назад").click()
@@ -166,6 +189,27 @@ def test_owner_sees_the_guests_confirmed_booking(
         email_link = meeting.get_by_role("link", name=guest_email, exact=True)
         expect(email_link).to_be_visible()
         expect(email_link).to_have_attribute("href", "mailto:anna%3Fteam@example.com")
+        browser.close()
+
+
+def test_guest_books_preexisting_type_without_description(
+    frontend_url: str, live_server: LiveServer
+) -> None:
+    with sqlite3.connect(live_server.database) as connection:
+        connection.execute(
+            """INSERT INTO meeting_types (id, name, duration_minutes)
+               VALUES ('intro', 'Знакомство', 30)"""
+        )
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        guest = browser.new_page()
+        choose_slot(guest, frontend_url, "Знакомство", "8 декабря", "10:00–10:30")
+        guest.get_by_label("Имя").fill("Анна")
+        guest.get_by_label("Email").fill("anna@example.com")
+        guest.get_by_role("button", name="Подтвердить запись").click()
+        confirmation = guest.get_by_role("region", name="Запись подтверждена")
+        expect(confirmation.get_by_text("Знакомство", exact=True)).to_be_visible()
         browser.close()
 
 
@@ -342,7 +386,12 @@ def create_meeting_type(live_server: LiveServer, type_id: str, duration: int) ->
     status, _ = live_server.request(
         "POST",
         "/api/meeting-types",
-        {"id": type_id, "name": type_id, "durationMinutes": duration},
+        {
+            "id": type_id,
+            "name": type_id,
+            "description": "Обсудим задачу",
+            "durationMinutes": duration,
+        },
     )
     assert status == 201
 

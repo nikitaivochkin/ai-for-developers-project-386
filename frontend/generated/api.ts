@@ -282,9 +282,9 @@ export interface MeetingTypeInput {
      */
     'name': string;
     /**
-     * Сервер обрезает пробелы по краям. Пустое значение опускается в ответе.
+     * Сервер обрезает пробелы по краям.
      */
-    'description'?: string;
+    'description': string;
     'durationMinutes': number;
 }
 /**

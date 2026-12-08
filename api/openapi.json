@@ -972,6 +972,7 @@
         "required": [
           "id",
           "name",
+          "description",
           "durationMinutes"
         ],
         "properties": {
@@ -982,8 +983,12 @@
             "$ref": "#/components/schemas/NonBlankText"
           },
           "description": {
-            "type": "string",
-            "description": "Сервер обрезает пробелы по краям. Пустое значение опускается в ответе."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NonBlankText"
+              }
+            ],
+            "description": "Сервер обрезает пробелы по краям."
           },
           "durationMinutes": {
             "$ref": "#/components/schemas/DurationMinutes"

@@ -12,7 +12,7 @@ import { meetingTypeSchema } from "./meeting-type-schema";
 const fields = [
   { name: "id", label: "Идентификатор" },
   { name: "name", label: "Название" },
-  { name: "description", label: "Описание (необязательно)" },
+  { name: "description", label: "Описание" },
   { name: "durationMinutes", label: "Длительность, мин" },
 ] as const;
 
@@ -56,8 +56,7 @@ export function CreateMeetingTypeForm() {
     form.setError("root", { type: "server", message: getProblemMessage(error) });
   }
 
-  const submit = form.handleSubmit(({ description, ...required }) => {
-    const input = { ...required, ...(description && { description }) };
+  const submit = form.handleSubmit((input) => {
     createType.mutate(input, { onSuccess: () => form.reset(), onError: showError });
   });
 

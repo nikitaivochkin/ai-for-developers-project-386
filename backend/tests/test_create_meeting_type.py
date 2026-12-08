@@ -27,10 +27,41 @@ def test_owner_creates_meeting_type_visible_in_catalog(live_server: LiveServer) 
     assert live_server.request("GET", "/api/meetings/upcoming") == (200, [])
 
 
+@pytest.mark.parametrize(
+    ("description", "code"),
+    [
+        ({}, "required"),
+        ({"description": ""}, "invalid_value"),
+        ({"description": "   "}, "invalid_value"),
+    ],
+)
+def test_creation_requires_nonblank_description(
+    live_server: LiveServer, description: dict, code: str
+) -> None:
+    path = "/api/meeting-types"
+    status, problem = live_server.request(
+        "POST",
+        path,
+        {"id": "intro", "name": "Звонок", "durationMinutes": 30, **description},
+    )
+    assert status == 422
+    assert isinstance(problem, dict)
+    assert problem["code"] == "validation_failed"
+    assert [(e["in"], e["pointer"], e["code"]) for e in problem["errors"]] == [
+        ("body", "/description", code)
+    ]
+    assert live_server.request("GET", path) == (200, [])
+
+
 def test_duplicate_id_keeps_original_type_and_name_can_repeat(
     live_server: LiveServer,
 ) -> None:
-    original = {"id": "intro", "name": "Звонок", "durationMinutes": 1}
+    original = {
+        "id": "intro",
+        "name": "Звонок",
+        "description": "Вопросы",
+        "durationMinutes": 1,
+    }
     another = {**original, "id": "a" * 64, "durationMinutes": 540}
     path = "/api/meeting-types"
     assert live_server.request("POST", path, original) == (201, original)
@@ -44,10 +75,7 @@ def test_duplicate_id_keeps_original_type_and_name_can_repeat(
     assert problem["type"] == "/problems/meeting_type_id_taken"
     assert problem["status"] == 409
     assert any("А" <= char <= "я" for char in problem["title"])
-    assert live_server.request("POST", path, {**another, "description": "   "}) == (
-        201,
-        another,
-    )
+    assert live_server.request("POST", path, another) == (201, another)
     assert live_server.request("GET", path) == (200, [original, another])
 
 
@@ -93,7 +121,7 @@ def test_invalid_fields_reported_together(live_server: LiveServer) -> None:
 def test_contract_rejects_invalid_id_or_duration(
     live_server: LiveServer, changes: dict, field: str, code: str
 ) -> None:
-    data = {"name": "Звонок", "id": "intro", **changes}
+    data = {"name": "Звонок", "id": "intro", "description": "Вопросы", **changes}
     if not any(key.startswith("duration") for key in changes):
         data["durationMinutes"] = 20
     status, problem = live_server.request("POST", "/api/meeting-types", data)
@@ -114,7 +142,12 @@ def test_storage_failure_returns_internal_error(live_server: LiveServer) -> None
     status, problem, headers = live_server.request_with_headers(
         "POST",
         "/api/meeting-types",
-        {"id": "intro", "name": "Звонок", "durationMinutes": 20},
+        {
+            "id": "intro",
+            "name": "Звонок",
+            "description": "Вопросы",
+            "durationMinutes": 20,
+        },
     )
     assert status == 500
     assert headers.get_content_type() == "application/problem+json"

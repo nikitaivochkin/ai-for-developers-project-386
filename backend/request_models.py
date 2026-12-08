@@ -28,17 +28,10 @@ class MeetingTypeInput(GeneratedMeetingTypeInput):
             )
         return value
 
-    @field_validator("name", mode="before")
+    @field_validator("name", "description", mode="before")
     @classmethod
-    def trim_name(cls, value: object) -> object:
+    def trim_text(cls, value: object) -> object:
         return value.strip() if isinstance(value, str) else value
-
-    @field_validator("description")
-    @classmethod
-    def reject_null_description(cls, value: str | None) -> str:
-        if value is None:
-            raise ValueError("Omit the description or provide a string.")
-        return value
 
 
 class ConfirmMeetingInput(GeneratedConfirmMeetingInput):
