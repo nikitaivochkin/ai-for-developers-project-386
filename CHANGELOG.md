@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/nikitaivochkin/ai-for-developers-project-386/compare/v0.3.0...v0.4.0) (2026-12-08)
+
+
+### Features
+
+* **meeting-types:** требовать описание нового типа встречи ([#42](https://github.com/nikitaivochkin/ai-for-developers-project-386/issues/42)) ([4cd29cd](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/4cd29cd733d33ca0b4f060153c2d463a71682f6e))
+
+
+### Bug Fixes
+
+* **booking:** обновлять календарь в московскую полночь ([#43](https://github.com/nikitaivochkin/ai-for-developers-project-386/issues/43)) ([b1fb381](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/b1fb3816a2ca9f6c31559ae683727307b8ac5917))
+* **calendar:** согласовать проверку описания и ограничить задержку обновления ([#41](https://github.com/nikitaivochkin/ai-for-developers-project-386/issues/41)) ([eb89197](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/eb89197d37c663c7f51abafd7d22f740053798d8))
+
 ## [0.3.0](https://github.com/nikitaivochkin/ai-for-developers-project-386/compare/v0.2.1...v0.3.0) (2026-12-08)
 
 
