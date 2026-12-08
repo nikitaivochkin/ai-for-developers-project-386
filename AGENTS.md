@@ -12,9 +12,14 @@
 | Проверить типы | `mise run typecheck` |
 | Собрать фронтенд | `mise run build` |
 | Запустить pytest и Vitest | `mise run test` |
-| Выполнить все проверки для push | `mise run check` |
+| Запустить оба сценария бронирования в Chromium | `mise run test-browser` |
+| Перегенерировать API из TypeSpec | `mise run generate-api` |
+| Проверить код, типы, сборку, API, фронтенд, Chromium и воспроизводимость генерации | `mise run check` |
 
 Коммиты оформляйте по Conventional Commits. Используйте формат `тип(область): описание` или `тип: описание`. Примеры — `feat(calendar): add meeting types`, `fix: reject overlapping slots`, `chore: scaffold frontend and backend`.
+Коммит реализации ссылается на тикет, который он закрывает, например `feat: запись на свободный слот (#12)`.
+
+Ручные правки в `api/openapi.json`, `frontend/generated/` и `backend/generated/` запрещены. Меняйте исходники в `api/`, запускайте `mise run generate-api` и коммитьте результат вместе с изменением контракта.
 
 Требования к бронированию и генерации API описаны в [README.md](README.md). Проверки проекта находятся в `.github/workflows/check.yml`. Файл `hexlet-check.yml` поддерживает Хекслет.
 

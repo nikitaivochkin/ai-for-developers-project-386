@@ -20,17 +20,10 @@ jobs:
           version: "2026.12.3"
 
       - run: mise run setup
-      - run: mise run check
-      - run: mise run generate-api
-      - name: Check generated API matches Git
-        run: |
-          git diff --exit-code -- api/openapi.json frontend/generated backend/generated
-          test -z "$(git ls-files --others --exclude-standard -- frontend/generated backend/generated)"
       - name: Install Chromium system dependencies
         run: mise exec -- uv run --directory backend --locked playwright install-deps chromium
-      - name: Book a call from a fresh database in Chromium
-        run: mise run test-browser
-      - name: Repeat the booking while the frontend dev server is running
+      - run: mise run check
+      - name: Repeat both browser scenarios while the frontend dev server is running
         run: |
           mise daemons start frontend
           trap 'mise daemons stop frontend' EXIT

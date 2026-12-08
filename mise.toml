@@ -73,7 +73,10 @@ run = [
 ]
 
 [tasks.check]
-depends = ["lint", "format-check", "typecheck", "build", "test"]
+depends = ["lint", "format-check", "typecheck", "build", "test", "test-browser", "check-generated"]
+
+[tasks."check-generated"]
+run = "python api/generate.py --check"
 
 [tasks."generate-api"]
 run = "python api/generate.py"

@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 from conftest import LiveServer
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Page, expect, sync_playwright
 
 
 @pytest.fixture
@@ -57,6 +57,15 @@ def frontend_url(
             server.wait()
 
 
+def choose_slot(
+    page: Page, frontend_url: str, type_name: str, day: str, slot: str
+) -> None:
+    page.goto(frontend_url + "/booking")
+    page.get_by_role("button", name=type_name, exact=True).click()
+    page.get_by_role("button", name=day, exact=True).click()
+    page.get_by_role("button", name=slot, exact=True).click()
+
+
 def test_owner_sees_the_guests_confirmed_booking(
     frontend_url: str, live_server: LiveServer
 ) -> None:
@@ -80,10 +89,7 @@ def test_owner_sees_the_guests_confirmed_booking(
 
         guest = browser.new_page(timezone_id="America/Los_Angeles")
         guest.clock.set_fixed_time(now)
-        guest.goto(frontend_url + "/booking")
-        guest.get_by_role("button", name="Знакомство").click()
-        guest.get_by_role("button", name="9 декабря", exact=True).click()
-        guest.get_by_role("button", name="10:00–10:30").click()
+        choose_slot(guest, frontend_url, "Знакомство", "9 декабря", "10:00–10:30")
         guest.get_by_label("Имя").fill("Анна")
         guest.get_by_label("Email").fill(guest_email)
         guest.get_by_role("button", name="Подтвердить запись").click()
@@ -101,4 +107,56 @@ def test_owner_sees_the_guests_confirmed_booking(
         email_link = meeting.get_by_role("link", name=guest_email, exact=True)
         expect(email_link).to_be_visible()
         expect(email_link).to_have_attribute("href", "mailto:anna%3Fteam@example.com")
+        browser.close()
+
+
+def test_second_guest_recovers_from_cross_type_conflict(
+    frontend_url: str, live_server: LiveServer
+) -> None:
+    for type_id, name, duration in [
+        ("consult", "Консультация", 60),
+        ("intro", "Знакомство", 30),
+    ]:
+        status, _ = live_server.request(
+            "POST",
+            "/api/meeting-types",
+            {"id": type_id, "name": name, "durationMinutes": duration},
+        )
+        assert status == 201
+
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        first = browser.new_page()
+        second = browser.new_page()
+        choose_slot(first, frontend_url, "Консультация", "8 декабря", "10:00–11:00")
+        choose_slot(second, frontend_url, "Знакомство", "8 декабря", "10:30–11:00")
+        first.get_by_label("Имя").fill("Анна")
+        first.get_by_label("Email").fill("anna@example.com")
+        second.get_by_label("Имя").fill("Борис")
+        second.get_by_label("Email").fill("boris@example.com")
+
+        first.get_by_role("button", name="Подтвердить запись").click()
+        confirmed = first.get_by_role("region", name="Запись подтверждена")
+        expect(
+            confirmed.get_by_text("8 декабря 2026 г., 10:00–11:00 по Москве")
+        ).to_be_visible()
+
+        submit = second.get_by_role("button", name="Подтвердить запись")
+        with second.expect_response(frontend_url + "/api/meetings") as booking:
+            submit.click()
+        assert booking.value.status == 409
+        assert booking.value.json()["code"] == "slot_taken"
+        expect(
+            second.get_by_text("Это время уже занято. Выберите другой интервал.")
+        ).to_be_visible()
+        expect(second.get_by_role("button", name="10:30–11:00")).to_have_count(0)
+        second.get_by_role("button", name="11:00–11:30").click()
+        expect(second.get_by_label("Имя")).to_have_value("Борис")
+        expect(second.get_by_label("Email")).to_have_value("boris@example.com")
+        submit.click()
+        confirmed = second.get_by_role("region", name="Запись подтверждена")
+        expect(confirmed.get_by_text("Знакомство", exact=True)).to_be_visible()
+        expect(
+            confirmed.get_by_text("8 декабря 2026 г., 11:00–11:30 по Москве")
+        ).to_be_visible()
         browser.close()

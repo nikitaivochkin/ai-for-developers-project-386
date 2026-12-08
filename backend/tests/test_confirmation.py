@@ -66,6 +66,12 @@ def assert_problem(result, status, code):
     return problem
 
 
+@pytest.mark.parametrize("type_id", ["intro", "consult"])
+def test_new_key_cannot_book_an_occupied_start(calendar: LiveServer, type_id: str):
+    assert confirm(calendar, uuid4())[0] == 201
+    assert_problem(confirm(calendar, uuid4(), meetingTypeId=type_id), 409, "slot_taken")
+
+
 def test_two_guests_race_and_adjacent_booking_succeeds(calendar: LiveServer):
     gate = Barrier(2)
 
