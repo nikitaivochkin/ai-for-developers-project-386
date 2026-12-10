@@ -1,12 +1,14 @@
 import json
+import os
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 from database import migrate
 from generated.apis.default_api import confirm_meeting, router
@@ -30,6 +32,22 @@ class CalendarApp(FastAPI):
 
 app = CalendarApp(title="Календарь звонков", lifespan=lifespan)
 app.include_router(router)
+
+static_dir = Path(
+    os.environ.get(
+        "CALENDAR_STATIC_DIR", Path(__file__).resolve().parents[1] / "frontend" / "dist"
+    )
+)
+if (static_dir / "index.html").is_file():
+    app.mount(
+        "/assets", StaticFiles(directory=static_dir / "assets"), name="frontend-assets"
+    )
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def frontend_index(path: str) -> FileResponse:
+        if path == "api" or path.startswith("api/"):
+            raise HTTPException(status_code=404)
+        return FileResponse(static_dir / "index.html")
 
 
 @app.exception_handler(ApiProblem)
