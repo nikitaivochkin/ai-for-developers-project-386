@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/nikitaivochkin/ai-for-developers-project-386/compare/v0.5.0...v0.5.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* устранить замечания финального review ([#45](https://github.com/nikitaivochkin/ai-for-developers-project-386/issues/45)) ([ceb7813](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/ceb78134385dad7f303fb137a3e5f344f8387759))
+
 ## [0.5.0](https://github.com/nikitaivochkin/ai-for-developers-project-386/compare/v0.4.0...v0.5.0) (2026-12-10)
 
 
