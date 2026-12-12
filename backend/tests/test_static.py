@@ -28,8 +28,13 @@ def test_unknown_api_route_does_not_return_the_frontend(
     status, body, headers = live_server.request_text("/api/not-a-route")
 
     assert status == 404
-    assert headers.get_content_type() == "application/json"
-    assert json.loads(body) == {"detail": "Not Found"}
+    assert headers.get_content_type() == "application/problem+json"
+    assert json.loads(body) == {
+        "type": "/problems/not_found",
+        "title": "Маршрут не найден",
+        "status": 404,
+        "code": "not_found",
+    }
 
 
 @pytest.mark.parametrize("path", ["/booking", "/meeting-types", "/meetings/upcoming"])

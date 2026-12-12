@@ -5,10 +5,12 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from database import migrate
 from generated.apis.default_api import confirm_meeting, router
@@ -53,6 +55,23 @@ if (static_dir / "index.html").is_file():
 @app.exception_handler(ApiProblem)
 async def api_problem(request: Request, exc: ApiProblem) -> JSONResponse:
     return exc.response()
+
+
+@app.exception_handler(StarletteHTTPException)
+async def http_error(request: Request, exc: StarletteHTTPException) -> Response:
+    path = request.url.path
+    if exc.status_code == 404 and (path == "/api" or path.startswith("/api/")):
+        return JSONResponse(
+            status_code=404,
+            media_type="application/problem+json",
+            content={
+                "type": "/problems/not_found",
+                "title": "Маршрут не найден",
+                "status": 404,
+                "code": "not_found",
+            },
+        )
+    return await http_exception_handler(request, exc)
 
 
 @app.exception_handler(RequestValidationError)

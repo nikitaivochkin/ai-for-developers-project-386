@@ -14,12 +14,15 @@
 | Запустить pytest и Vitest | `mise run test` |
 | Запустить оба сценария бронирования в Chromium | `mise run test-browser` |
 | Перегенерировать API из TypeSpec | `mise run generate-api` |
+| Перегенерировать Dockerfile из `mise.toml` | `mise run generate-dockerfile` |
 | Проверить код, типы, сборку, API, фронтенд, Chromium и воспроизводимость генерации | `mise run check` |
 
 Коммиты оформляйте по Conventional Commits. Используйте формат `тип(область): описание` или `тип: описание`. Примеры — `feat(calendar): add meeting types`, `fix: reject overlapping slots`, `chore: scaffold frontend and backend`.
 Коммит реализации ссылается на тикет, который он закрывает, например `feat: запись на свободный слот (#12)`.
 
 Ручные правки в `api/openapi.json`, `frontend/generated/` и `backend/generated/` запрещены. Меняйте исходники в `api/`, запускайте `mise run generate-api` и коммитьте результат вместе с изменением контракта.
+
+Корневой `Dockerfile` генерируется из версий `mise.toml` и шаблона `docker/Dockerfile.template`. Ручные правки результата запрещены: меняйте источники, запускайте `mise run generate-dockerfile` и коммитьте их вместе с `Dockerfile`.
 
 Требования к бронированию и генерации API описаны в [README.md](README.md). Проверки проекта находятся в `.github/workflows/check.yml`. Файл `hexlet-check.yml` поддерживает Хекслет.
 
