@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/nikitaivochkin/ai-for-developers-project-386/compare/v0.4.0...v0.5.0) (2026-12-10)
+
+
+### Features
+
+* **docker:** запустить календарь по PORT ([#46](https://github.com/nikitaivochkin/ai-for-developers-project-386/issues/46)) ([5dad816](https://github.com/nikitaivochkin/ai-for-developers-project-386/commit/5dad816ad1628652c9cd24511c153571df48e7e3))
+
 ## [0.4.0](https://github.com/nikitaivochkin/ai-for-developers-project-386/compare/v0.3.0...v0.4.0) (2026-12-08)
 
 
